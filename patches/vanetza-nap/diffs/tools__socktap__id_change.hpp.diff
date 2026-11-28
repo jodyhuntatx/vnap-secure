@@ -1,6 +1,6 @@
 --- /dev/null
 +++ b/tools/socktap/id_change.hpp
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,54 @@
 +#ifndef ID_CHANGE_HPP_SOCKTAP
 +#define ID_CHANGE_HPP_SOCKTAP
 +
@@ -45,8 +45,10 @@
 +/**
 + * End of the silent period after an ID change (set when one starts). The certificate requested at
 + * the change goes with a CAM that the silence drops, so the security entity asks, before signing
-+ * each CAM, whether a silent period has just ended: true once, for the first CAM after it, which
-+ * then carries the full certificate. Without it, neighbours receive CAMs signed by an AT they have
++ * each CAM, whether a silent period has just ended: true for every CAM signed in the last 50 ms of
++ * the silence and for the first one after it, which then carry the full certificate. A CAM is
++ * signed before the DCC passthrough decides whether the silence is over, so one signed just before
++ * the end can be the first on air. Without it, neighbours receive CAMs signed by an AT they have
 + * not seen until the next once-a-second certificate.
 + */
 +void set_silence_end(std::chrono::steady_clock::time_point);

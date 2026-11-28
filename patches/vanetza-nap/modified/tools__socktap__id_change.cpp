@@ -74,6 +74,7 @@ void set_own_station_id(std::uint32_t id)
 namespace
 {
 std::atomic<std::int64_t> silence_end_ns { 0 };   // steady_clock; 0: none pending
+constexpr std::chrono::milliseconds SILENCE_END_GUARD { 50 };   // far longer than signing a CAM takes
 }
 
 void set_silence_end(std::chrono::steady_clock::time_point end)
@@ -89,5 +90,17 @@ bool silence_just_ended()
     }
     const std::int64_t now = std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
-    return now >= end && silence_end_ns.compare_exchange_strong(end, 0);
+    // A CAM is signed before it reaches the DCC passthrough, which ends the silence: one signed just
+    // before the end may be the first on air after it. Every CAM signed within SILENCE_END_GUARD of
+    // the end therefore carries the full certificate (those still inside the silence are dropped),
+    // and so does the first one signed after it, which clears the pending end.
+    const std::int64_t guard = std::chrono::duration_cast<std::chrono::nanoseconds>(SILENCE_END_GUARD).count();
+    if (now < end - guard) {
+        return false;
+    }
+    if (now < end) {
+        return true;
+    }
+    silence_end_ns.compare_exchange_strong(end, 0);
+    return true;
 }
