@@ -11,7 +11,8 @@ behaviour; how it got there is recorded here.
 
 | Tag | Built | Adds |
 |---|---|---|
-| `vnap:r2-p21` (= `latest`) | 2026-11-24 | CAM generation by EN 302 637-2 (heading, position, speed; at most 1 s); full certificate on the first CAM after a silent period |
+| `vnap:r2-p22` (= `latest`) | 2026-11-28 | the full certificate on the first CAM after every silent period: CAMs signed in the last 50 ms of a silence carry it too |
+| `vnap:r2-p21` | 2026-11-24 | CAM generation by EN 302 637-2 (heading, position, speed; at most 1 s); full certificate on the first CAM after a silent period |
 | `vnap:r2-p20` | 2026-11-24 | DENMs carry the current stationId; security operation counters (`[COUNTERS]`, `[IDCHANGE] completed`) |
 | `vnap:r2-p19` | 2026-10-07 | butterfly key derivation on the station (PKI returns offsets, not keys) |
 | `vnap:r2-p18` | 2026-10-07 | certificate refill: pseudonym pool growing at runtime from the run's PKI |
@@ -23,6 +24,63 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `results/README.md`: the CAM timer then kept its phase across ID changes. Images up to
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
+
+## 2026-11-28: conflicts without oncoming passes; stage A redesigned (PRD draft 0.8)
+
+- **`vnap:r2-p22`:** on `r2-p21` about 0.4 % of changes sent the first CAM after the silent period
+  with the certificate's digest (STA-4 not met), so no receiver could verify it: the CAM was
+  signed in the last moment of the silence and sent just after it. Now every CAM signed in the
+  last 50 ms of a silence, and the first one after it, carries the certificate
+  (`tools__socktap__id_change.cpp`). Three 10-minute periodic-10 runs at 12 vehicles: no failed
+  first CAM in 2,172 changes. The second stage A runs on it.
+
+- **Conflicts:** vehicles heading more than 150° apart are no conflict. The mobility model
+  drives both directions on a road's centreline, so cars passing each other counted as head-on
+  conflicts: about 85 % of all conflict time. `overhead.json` version 12, with
+  `conflicts.oncoming_s`; every run re-analysed.
+- **What it showed:** a 4-vehicle run of stage A has about 3.5 real directed conflicts, 40 to
+  50 % in the first 30 s (the synchronised start), fewer than one encounter after that: too few
+  for the conflict exposure share. The conflict figures of PRD 10.9.9 and 10.9.10 are marked
+  superseded; tracking, stale share, warnings and H1 to H3 stand.
+- **Lanes:** the mobility model drives crossing laps in lanes (1.75 m right of the centreline),
+  turns on arcs (6 m right, 11 m left) and brakes for turns (3 m/s² lateral, 2 m/s² braking and
+  speeding up); the same seed drives the same route as before. `control.road = "centreline"`
+  keeps the earlier model. Conflicts in lane runs come from 4.5 × 1.8 m footprints overlapping
+  within 4 s along the driven paths, which captures left turns across the oncoming lane; the
+  first 30 s are left out and encounters counted (`overhead.json` version 13).
+- **Unexplained gaps:** a change's gap is now allowed the silent period plus the CAM intervals at
+  the change (the old identity's last and the new one's first, each at least the median) rather
+  than twice the run's median. With lanes a car's CAM interval follows its speed and turns, and
+  the median (400 ms) was shorter than the interval at a turn. Over all earlier runs the count
+  falls from 17 to 10, all in the phase 3 sweep.
+- **`crossing-12`:** 12 vehicles, three per arm (the second and third four already driving
+  about 25 and 45 s), for the second stage A: 12 vehicles give about 29 encounters per 10-minute
+  run, 8 vehicles about 10.
+- **Random phases:** `control.start_phase = "random"` starts each crossing vehicle at a random
+  point of its laps from the seed, at least 20 m from the others; `control.client.phase =
+  "random"` starts periodic changes at a random offset in the interval from the seed (the
+  pseudonym client's `OFFSET`). `vnapctl` now fixes the run's seed before starting the client.
+- **Stage A, second design** (PRD 10.9.11, approved and started 2026-11-28): 12 vehicles (`crossing-12`),
+  10 minutes, lanes, random start phases and a random phase for periodic changes, the stale
+  share and the conflict exposure share both in the frontier, at least 200 encounters per cell
+  for the share, pre-registered precision rule; stage B at 4, 8 and 12 vehicles. Plan
+  `sim/sweeps/joint-stage-a2.toml`.
+- **`vnapctl frontier`:** on three primary measures (tracking success, stale share, conflict
+  exposure share); the share only where every cell has at least 200 encounters, otherwise the
+  frontier is on tracking and stale share and says so; sensitivity frontiers on two measures;
+  the precision check (6 more seeds per cell, once, when a frontier policy's interval is too
+  wide). On the first stage A the share is left out (9 to 13 encounters a cell).
+
+## 2026-11-28: the 8-vehicle scenario (PRD draft 0.7)
+
+- **`crossing-8`:** the crossing with 8 vehicles, two per arm, for the 8-vehicle condition of
+  the joint experiment's stage B. obu1 to obu4 start as in `crossing`; obu5 to obu8 start half a
+  lap behind, already driving, so the zone sees two groups a lap and no vehicle waits at an arm
+  end. Not a template.
+- **Mobility:** a negative `start_s` on crossing laps starts the vehicle as if it had been
+  driving for that long (route vehicles still wait at their first waypoint: `start_s` >= 0).
+- **Host:** two 5-minute trial runs at spread speeds ran clean (no decode errors, verification
+  failures, unexplained warnings or outages; stations at most 0.95 of 4 cores).
 
 ## 2026-11-28: stage A frontier; dominance rule and hard limit revised (PRD draft 0.6)
 

@@ -349,39 +349,55 @@ experiment ([PRD 10.9.6](../../Specs/VNAP-Secure-Simulation-Service-PRD.md#1096-
 
 - **Conditions and policies:** each group of the plan is a condition, each cell but the baseline
   a policy.
-- **Primary measures, per run:** the tracking success of the strongest attacker and the
-  conflict exposure share. The attackers are the eavesdropper as it ran (A0) and the
+- **Primary measures, per run:** the tracking success of the strongest attacker, the stale
+  share and the conflict exposure share. The attackers are the eavesdropper as it ran (A0) and the
   [guessing attacker](../functional/eavesdropper-and-scoring.md#chance-level-the-guessing-attacker)
   on the same frames; the strongest is the one with the higher mean for the policy.
 - **The two safety measures** ([PRD 10.9.3](../../Specs/VNAP-Secure-Simulation-Service-PRD.md#1093-primary-and-secondary-measures)):
   - *stale share*: the share of time a vehicle's latest CAM is older than 1 s, from its first
     CAM to the end of the recording. It counts every silent second the same, wherever the
     vehicle is.
-  - *conflict exposure share* (primary): of the time two vehicles were in conflict (true
+  - *conflict exposure share*: of the time two vehicles were in conflict (true
     time-to-collision below 4 s, from the recorded positions), the share in which one's
     information about the other was stale or, extended by its speed and heading, showed no
     conflict. It counts only the silence that falls where vehicles meet. A mix zone, which goes
     silent exactly there, can have a low stale share and a high conflict exposure share.
+    In runs with lanes (`control.road = "lanes"`, the default) a conflict is a moment from which
+    the two vehicles' footprints (4.5 × 1.8 m) overlap within 4 s along the paths they really
+    drove, which includes left turns across the oncoming lane; the receiver's view is its own
+    path and the other at constant velocity from its latest CAM. Runs on the earlier centreline
+    model keep constant-velocity TTC with vehicles heading more than 150° apart left out
+    (`conflicts.oncoming_s`). Conflicts in the first 30 s are left out; `conflicts.encounters`
+    counts them per pair of vehicles.
 - **Intervals:** 95 %, from 2000 bootstrap resamples over the seeds (the run is the unit).
 - **Hard limit:** a policy that lost or delayed warnings beyond what its silent periods explain
   (`denm_unexplained`, needs a `[probe]`) is shown but left off the frontier. A change made while
   the vehicle is still silent extends the silence, and a warning whose every copy (before the
   one received) went out in a silent period is explained, also across silences back to back;
   `warnings.unexplained_examples` in `overhead.json` lists the first five that are not.
-- **Frontier:** the policies no other policy beats, where beating means better on one primary
-  measure beyond chance and worse on neither beyond chance (beyond chance: the bootstrap
-  interval of the difference, paired by seed, excludes 0). A difference within the noise
-  neither keeps a policy on the frontier nor takes it off. Again with the conflict exposure share at a TTC threshold
-  of 3 s and 5 s and a stale threshold of 0.5 s and 2 s, with the stale share in its place, and
-  with each attacker alone.
-- **Seeds needed:** per policy, the seeds for 95 % intervals of tracking success within ±0.1
-  (for the strongest attacker and for each attacker alone: the sensitivity frontiers use them)
-  and of the conflict exposure share within ±0.05, from the spread over the seeds run; the
-  measure that needs the most sets it. The largest
-  over the policies is the condition's.
-- **Chart:** `frontier-<group>.svg`, conflict exposure share across and tracking success up, one point per
-  policy with its intervals, the frontier dashed, the guessing attacker's level as hollow
-  markers.
+- **Frontier:** on the three primary measures: the policies no other policy beats, where
+  beating means better on one measure beyond chance and worse on none beyond chance (beyond
+  chance: the bootstrap interval of the difference, paired by seed, excludes 0). A difference
+  within the noise neither keeps a policy on the frontier nor takes it off.
+- **Encounter minimum:** the conflict exposure share takes part only if every cell of the
+  condition, the baseline too, has at least 200 encounters over its seeds; otherwise the
+  frontier is on tracking success and the stale share, and `frontier.txt` says so and gives the
+  fewest encounters in a cell (runs without `encounters`, before `overhead.json` version 13,
+  count as too few).
+- **Sensitivity:** the frontier again with the conflict exposure share at a TTC threshold of
+  3 s and 5 s and a stale threshold of 0.5 s and 2 s (when the share takes part), on two
+  measures (tracking success with each safety measure alone: which one a policy owes its place
+  to), and with each attacker alone.
+- **Precision** ([PRD 10.9.11](../../Specs/VNAP-Secure-Simulation-Service-PRD.md#10911-stage-a-second-design-draft-08)):
+  if a frontier policy's interval is wider than ±0.1 on tracking success, ±0.02 on the stale
+  share or ±0.05 on the conflict exposure share, `frontier.txt` says to add 6 seeds to every
+  cell, once. It looks only at interval widths, not at which policies are on the frontier.
+- **Seeds needed:** per policy, the seeds for 95 % intervals within those widths (tracking
+  success for the strongest attacker and each alone), from the spread over the seeds run; the
+  measure that needs the most sets it. The largest over the policies is the condition's.
+- **Chart:** `frontier-<group>.svg`, the conflict exposure share across (the stale share when
+  the share does not take part) and tracking success up, one point per policy with its
+  intervals, the frontier's policies in blue, the guessing attacker's level as hollow markers.
 
 Runs whose `overhead.json` is of an older version are analysed again first, so a sweep from
 before the guessing attacker or the conflict exposure share at the sensitivity thresholds

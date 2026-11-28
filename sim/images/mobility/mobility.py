@@ -20,7 +20,16 @@ Each lap: from the end of the arrival arm to the crossing, a random turn there (
 straight or right; no U-turn), out to the end of the exit arm, a random direction along the
 ring to the next arm, and back in on that arm, which is the next lap's arrival arm. Every lap
 is 4 x arm_m long, so vehicles keep their relative timing. "seed" (top level) makes the
-choices reproducible; each lap's choices are logged.
+choices reproducible; each lap's choices are logged. A negative start_s starts the vehicle as if
+it had been driving for that long: so far along its laps, wherever its turns took it.
+"road" (top level): "lanes" (default) drives each direction in its own lane, 1.75 m right of the
+centreline (right-hand traffic), through every turn on a circular arc (6 m right, 11 m left: a left
+turn sweeps across the oncoming lane), braking before a turn to what 3 m/s^2 of lateral
+acceleration allows and speeding up after it at 2 m/s^2; "centreline" is the earlier model, on the
+centrelines with turns at the corner points at full speed. The same seed drives the same route.
+"start_phase" (top level): "random" starts each crossing vehicle at a random point of its laps (a
+negative start_s up to one lap), drawn from the seed, at least 20 m from every other vehicle;
+"layout" (default) keeps each vehicle's start_s.
 
 Mix zones (optional): "mix_zones": [{"name": "x", "center": [lat, lon], "radius_m": 40,
 "stations": [2, 3]}] sends a pseudonym change event to a vehicle each time it enters a zone
@@ -246,8 +255,9 @@ def zone_events(t, positions, zones, dynamic, holdoff):
 ARMS = {"north": (1, 0), "east": (0, 1), "south": (-1, 0), "west": (0, -1)}
 
 
-class CrossingVehicle:
-    """Laps through a four-way crossing with random turns (see the module docstring)."""
+class CentrelineCrossingVehicle:
+    """Laps through a four-way crossing with random turns on the roads' centrelines, turning at the
+    corner points at full speed: the model before lanes (road "centreline")."""
 
     def __init__(self, raw, prefix, seed):
         self.station_id = int(raw["station_id"])
@@ -317,6 +327,186 @@ class CrossingVehicle:
         return b, self.speed, head
 
 
+LANE_OFFSET_M = 1.75    # right-hand traffic: a lane's centre is this far right of the road's centreline
+TURN_RADIUS_M = {"right": 6.0, "left": 11.0}   # a left turn sweeps across the oncoming lane
+LATERAL_ACCEL = 3.0     # m/s^2: the speed in a turn is at most sqrt(LATERAL_ACCEL * radius)
+LONG_ACCEL = 2.0        # m/s^2: braking before a turn and speeding up after it
+
+
+def _unit(a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n = math.hypot(dx, dy)
+    return dx / n, dy / n
+
+
+class CrossingVehicle:
+    """Laps through a four-way crossing with random turns (see the module docstring), in lanes: each
+    direction drives LANE_OFFSET_M right of the centreline, every turn (at the crossing, the arm ends and
+    the ring's corners) follows a circular arc (TURN_RADIUS_M), and the vehicle brakes before a turn to
+    sqrt(LATERAL_ACCEL * radius) and speeds up after it at LONG_ACCEL. The turns are drawn from the seed
+    as by the centreline model, so a seed drives the same route in both."""
+
+    def __init__(self, raw, prefix, seed):
+        self.station_id = int(raw["station_id"])
+        self.center = tuple(float(c) for c in raw["crossing"])
+        self.arm = float(raw.get("arm_m", 150))
+        if self.arm <= 2 * max(TURN_RADIUS_M.values()):
+            raise ValueError(f"vehicle {self.station_id}: arm_m must be > {2 * max(TURN_RADIUS_M.values()):.0f}")
+        self.arrival = raw.get("start_arm", "east")
+        if self.arrival not in ARMS:
+            raise ValueError(f"vehicle {self.station_id}: start_arm must be one of {', '.join(ARMS)}")
+        self.speed = float(raw.get("speed_kmh", 50)) / 3.6
+        if not (0 < self.speed <= 163.82):
+            raise ValueError(f"vehicle {self.station_id}: speed_kmh must be in (0, 589.7]")
+        self.start = float(raw.get("start_s", 0))
+        self.topic = raw.get("topic") or f"{prefix}/{self.station_id}"
+        self.loop = True
+        self.rng = random.Random(f"{seed}/{self.station_id}")
+        self.cos0 = math.cos(math.radians(self.center[0]))
+        self.laps = 0
+        self.pending_log = []
+        self.vertices = [self._xy(self.arrival)]   # the centreline route, metres east and north of the centre
+        self.pieces = []      # ("line", p0, p1, length) or ("arc", centre, radius, angle0, sweep, length)
+        self.motion = []      # (t0, duration, piece, s0, length, v0, v1): constant acceleration
+        self.cursor = 0
+        self.built = 0        # the path is built up to this vertex
+        self.line_start = None
+        self.t_end, self.v_end = self.start, self.speed
+        self._extend()
+
+    def _xy(self, *arms):
+        return (sum(ARMS[a][1] for a in arms) * self.arm, sum(ARMS[a][0] for a in arms) * self.arm)
+
+    def _latlon(self, p):
+        return (self.center[0] + p[1] / 111195.0, self.center[1] + p[0] / (111195.0 * self.cos0))
+
+    def _add_lap(self):
+        a = self.arrival
+        exit_arm = self.rng.choice([x for x in ARMS if x != a])              # no U-turn
+        nxt = self.rng.choice([x for x in ARMS if ARMS[x][0] * ARMS[exit_arm][0] + ARMS[x][1] * ARMS[exit_arm][1] == 0])
+        self.laps += 1
+        self.vertices += [(0.0, 0.0), self._xy(exit_arm), self._xy(exit_arm, nxt), self._xy(nxt)]
+        self.pending_log.append(f"station {self.station_id} lap {self.laps}: in from {a}, "
+                                f"{CentrelineCrossingVehicle.turn_name(a, exit_arm)} turn, out {exit_arm}, ring to {nxt}")
+        self.arrival = nxt
+
+    def _corner(self, i):
+        """The turn at vertex i: (arc piece, tangent point in, tangent point out), or None straight on."""
+        a, b, c = self.vertices[i - 1], self.vertices[i], self.vertices[i + 1]
+        d0, d1 = _unit(a, b), _unit(b, c)
+        cross = d0[0] * d1[1] - d0[1] * d1[0]   # > 0: a left turn
+        if abs(cross) < 1e-9:
+            return None
+        side = "left" if cross > 0 else "right"
+        r = TURN_RADIUS_M[side]
+        # the lanes' corner: where the two lane lines (offset to the right of each direction) meet
+        q = (b[0] + LANE_OFFSET_M * (d0[1] + d1[1]), b[1] - LANE_OFFSET_M * (d0[0] + d1[0]))
+        theta = math.asin(max(-1.0, min(1.0, cross)))
+        tan_len = r * math.tan(abs(theta) / 2)
+        p_in = (q[0] - d0[0] * tan_len, q[1] - d0[1] * tan_len)
+        p_out = (q[0] + d1[0] * tan_len, q[1] + d1[1] * tan_len)
+        normal = (-d0[1], d0[0]) if side == "left" else (d0[1], -d0[0])
+        centre = (p_in[0] + normal[0] * r, p_in[1] + normal[1] * r)
+        angle0 = math.atan2(p_in[1] - centre[1], p_in[0] - centre[0])
+        return ("arc", centre, r, angle0, theta, r * abs(theta)), p_in, p_out
+
+    def _extend(self):
+        """Build the path and its motion up to the next turn."""
+        while True:
+            while len(self.vertices) < self.built + 3:
+                self._add_lap()
+            i = self.built
+            a, b = self.vertices[i], self.vertices[i + 1]
+            d = _unit(a, b)
+            if self.line_start is None:
+                self.line_start = (a[0] + LANE_OFFSET_M * d[1], a[1] - LANE_OFFSET_M * d[0])
+            self.built += 1
+            corner = self._corner(i + 1)
+            if corner is None:   # straight on: the line goes on through the next segment
+                continue
+            arc, p_in, p_out = corner
+            v_arc = min(self.speed, math.sqrt(LATERAL_ACCEL * arc[2]))
+            start, self.line_start = self.line_start, p_out
+            self.pieces.append(("line", start, p_in, math.hypot(p_in[0] - start[0], p_in[1] - start[1])))
+            self._line_motion(len(self.pieces) - 1, self.v_end, self.pieces[-1][-1], v_arc)
+            self.pieces.append(arc)
+            self._phase(len(self.pieces) - 1, 0.0, arc[-1], v_arc, v_arc)
+            return
+
+    def _phase(self, k, s0, length, v0, v1):
+        dur = 2 * length / (v0 + v1)
+        self.motion.append((self.t_end, dur, k, s0, length, v0, v1))
+        self.t_end += dur
+        self.v_end = v1
+
+    def _line_motion(self, k, v_in, length, v_out):
+        """Speed up from v_in to the cruising speed, cruise, brake to v_out (or a peak below the cruising
+        speed when the line is too short)."""
+        v = self.speed
+        acc = (v * v - v_in * v_in) / (2 * LONG_ACCEL)
+        dec = (v * v - v_out * v_out) / (2 * LONG_ACCEL)
+        if acc + dec > length:
+            v = math.sqrt((2 * LONG_ACCEL * length + v_in * v_in + v_out * v_out) / 2)
+            acc = (v * v - v_in * v_in) / (2 * LONG_ACCEL)
+            dec = length - acc
+        s = 0.0
+        for part, va, vb in ((acc, v_in, v), (length - acc - dec, v, v), (dec, v, v_out)):
+            if part > 1e-9:
+                self._phase(k, s, part, va, vb)
+                s += part
+        self.v_end = v_out
+
+    def _at(self, k, s):
+        """Point and heading s metres along piece k."""
+        piece = self.pieces[k]
+        if piece[0] == "line":
+            _, p0, p1, length = piece
+            f = s / length if length else 0.0
+            p = (p0[0] + f * (p1[0] - p0[0]), p0[1] + f * (p1[1] - p0[1]))
+            return p, math.degrees(math.atan2(p1[0] - p0[0], p1[1] - p0[1])) % 360.0
+        _, centre, r, angle0, sweep, _ = piece
+        a = angle0 + math.copysign(s / r, sweep)
+        p = (centre[0] + r * math.cos(a), centre[1] + r * math.sin(a))
+        tangent = (-math.sin(a), math.cos(a)) if sweep > 0 else (math.sin(a), -math.cos(a))
+        return p, math.degrees(math.atan2(tangent[0], tangent[1])) % 360.0
+
+    def state(self, t):
+        if t <= self.start:   # waiting at the end of the start arm
+            p, head = self._at(0, 0.0)
+            return self._latlon(p), 0.0, head
+        while t >= self.t_end:
+            self._extend()
+        k = self.cursor if self.motion[self.cursor][0] <= t else 0
+        while t >= self.motion[k][0] + self.motion[k][1]:
+            k += 1
+        self.cursor = k
+        t0, dur, piece, s0, _, v0, v1 = self.motion[k]
+        tau = t - t0
+        acc = (v1 - v0) / dur
+        p, head = self._at(piece, s0 + v0 * tau + 0.5 * acc * tau * tau)
+        return self._latlon(p), v0 + acc * tau, head
+
+
+ROADS = {"lanes": CrossingVehicle, "centreline": CentrelineCrossingVehicle}
+START_SPACING_M = 20.0   # random start phases: no two vehicles closer than this at the start
+START_TRIES = 1000
+
+
+def random_phases(raws, cls, prefix, seed):
+    """Crossing vehicles at random points of their laps (start_s = -U(0, one lap)), drawn from the seed
+    and drawn again until no two are within START_SPACING_M at the start. Route vehicles keep theirs."""
+    rng = random.Random(f"{seed}/start-phase")
+    laps = [v for v in raws if "crossing" in v]
+    for _ in range(START_TRIES):
+        trial = [dict(v, start_s=-rng.uniform(0, 4 * float(v.get("arm_m", 150)) / (float(v.get("speed_kmh", 50)) / 3.6)))
+                 if "crossing" in v else v for v in raws]
+        at0 = [cls(v, prefix, seed).state(0.0)[0] for v in trial if "crossing" in v]
+        if all(distance(a, b) >= START_SPACING_M for i, a in enumerate(at0) for b in at0[i + 1:]):
+            return trial
+    raise ValueError(f"no random start phases with {len(laps)} vehicles {START_SPACING_M:.0f} m apart "
+                     f"in {START_TRIES} tries")
+
+
 def open_record(path):
     """The position recorder's file (line buffered by tick, flushed every second), or None."""
     if not path:
@@ -345,9 +535,14 @@ def main():
     cfg = load_config()
     prefix = cfg.get("topic_prefix", "vnap/position").rstrip("/")
     seed = cfg.get("seed", random.randrange(1 << 32))
+    road = cfg.get("road", "lanes")
+    if road not in ROADS:
+        sys.exit(f"mobility: road must be one of {', '.join(ROADS)}")
     try:
-        vehicles = [CrossingVehicle(v, prefix, seed) if "crossing" in v else Vehicle(v, prefix)
-                    for v in cfg.get("vehicles", [])]
+        raws = cfg.get("vehicles", [])
+        if cfg.get("start_phase", "layout") == "random":
+            raws = random_phases(raws, ROADS[road], prefix, seed)
+        vehicles = [ROADS[road](v, prefix, seed) if "crossing" in v else Vehicle(v, prefix) for v in raws]
     except (KeyError, TypeError, ValueError) as e:
         sys.exit(f"mobility: bad configuration: {e}")
     if not vehicles:
@@ -382,13 +577,13 @@ def main():
     signal.signal(signal.SIGINT, stop)
 
     for v in vehicles:
-        if isinstance(v, CrossingVehicle):
+        if isinstance(v, tuple(ROADS.values())):
             print(f"[MOBILITY] station {v.station_id}: random turns at {v.center[0]:.6f} {v.center[1]:.6f}, arms "
-                  f"{v.arm:.0f} m, {v.speed * 3.6:.0f} km/h from t={v.start:.1f} s, topic {v.topic}")
+                  f"{v.arm:.0f} m, {v.speed * 3.6:.0f} km/h from t={v.start:.1f} s, road {road}, topic {v.topic}")
         else:
             print(f"[MOBILITY] station {v.station_id}: {len(v.segments)} segment(s), {v.length:.0f} m"
                   f"{' loop' if v.loop else ''}, {v.speed * 3.6:.0f} km/h from t={v.start:.0f} s, topic {v.topic}")
-    if any(isinstance(v, CrossingVehicle) for v in vehicles):
+    if any(isinstance(v, tuple(ROADS.values())) for v in vehicles):
         print(f"[MOBILITY] random seed {seed}")
     for z in zones:
         print(f"[MOBILITY] mix zone {z.name}: {z.center[0]:.6f} {z.center[1]:.6f} radius {z.radius:.0f} m, "

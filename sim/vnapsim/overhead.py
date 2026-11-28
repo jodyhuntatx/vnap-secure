@@ -52,7 +52,8 @@ from . import cpu as cpu_time
 from . import guessing
 from . import receivers
 
-VERSION = 11
+VERSION = 13
+CONFLICT_WARMUP_S = 30.0   # conflicts in the first 30 s of the recording are left out (stations starting; PRD 10.9.6)
 STALE_S = 1.0          # the longest CAM interval of EN 302 637-2
 STALE_SENSITIVITY_S = (0.5, 2.0)   # the stale share again at these thresholds (PRD 10.9.6)
 CONFLICT_SENSITIVITY_RUNS = {   # the conflict exposure share again at: (TTC threshold s, stale threshold s)
@@ -170,6 +171,16 @@ def read_frames(tar_path):
                                fr.get("cam_heading_deg") or 0.0, fr.get("station_id")))
     frames.sort()
     return frames
+
+
+def mobility_road(results_dir):
+    """The mobility model a run drove: "lanes" when its mobility client says so, else "centreline" (runs
+    before lanes, whose client did not log a road)."""
+    try:
+        with open(os.path.join(results_dir, "mobility.log"), errors="replace") as f:
+            return "lanes" if any(", road lanes," in line for line in f) else "centreline"
+    except OSError:
+        return "centreline"
 
 
 def read_positions(path):
@@ -301,6 +312,7 @@ def analyse(results_dir):
     frames = read_frames(tar) if os.path.isfile(tar) else None
     pos_path = os.path.join(results_dir, "positions.jsonl")
     tracks, ticks = read_positions(pos_path) if os.path.isfile(pos_path) else ({}, [])
+    road = mobility_road(results_dir)
     station_id = {st["name"]: st.get("station_id") for st in vehicles}
 
     owner = {}   # certificate -> vehicle, from the logs (ground truth)
@@ -354,8 +366,9 @@ def analyse(results_dir):
         times = [c[0] for c in cams]
         gaps = [b - a for a, b in zip(times, times[1:])]
         median = statistics.median(gaps) if gaps else None
-        last_by_cert, first_by_cert, count_by_cert = {}, {}, {}
+        last_by_cert, first_by_cert, count_by_cert, times_by_cert = {}, {}, {}, {}
         for fr in cams:
+            times_by_cert.setdefault(fr[1], []).append(fr[0])
             first_by_cert.setdefault(fr[1], fr[0])
             last_by_cert[fr[1]] = fr[0]
             count_by_cert[fr[1]] = count_by_cert.get(fr[1], 0) + 1
@@ -375,8 +388,13 @@ def analyse(results_dir):
             else:
                 outcome = "linked correctly" if link.get("correct") else "linked wrongly"
             near = [n for t, n in all_change_times if n != name and abs(t - c["t"]) <= SYNC_WINDOW_S] if c["t"] else []
-            # explained: the silent period plus two CAM intervals (the CAM timer restarts at a random phase)
-            excess = (round(gap * 1000) - c["silent_ms"] - 2 * round(median * 1000)
+            # explained: the silent period plus two CAM intervals (the CAM timer restarts at a random phase):
+            # the old identity's last and the new one's first, at least the median (the interval follows the
+            # vehicle's speed and turns, EN 302 637-2)
+            old_t, new_t = times_by_cert.get(previous) or [], times_by_cert.get(c["cert"]) or []
+            around = (max(median, old_t[-1] - old_t[-2] if len(old_t) > 1 else 0)
+                      + max(median, new_t[1] - new_t[0] if len(new_t) > 1 else 0)) if median else None
+            excess = (round(gap * 1000) - c["silent_ms"] - round(around * 1000)
                       if gap is not None and median else None)
             outage = gap is not None and (in_outage(old_last, new_first) or in_outage(c["t"], c["t"]))
             during = errors[bisect.bisect_left(err_times, old_last):bisect.bisect_right(err_times, new_first)] \
@@ -496,12 +514,14 @@ def analyse(results_dir):
     warnings = receivers.warnings(probe, receptions or [], id_owner, configured, history, outage_times,
                                   start={name: v[0][0] for name, v in by_vehicle.items() if v} | {None: t_first}) if probe else None
     vehicle_of = {sid: n for n, sid in station_id.items()}
-    conflicts = receivers.conflicts(tracks, by_vehicle, vehicle_of, STALE_S, outage_times, extend) if tracks and frames else None
+    conflicts = receivers.conflicts(tracks, by_vehicle, vehicle_of, STALE_S, outage_times, extend, road=road,
+                                    warmup_s=CONFLICT_WARMUP_S) if tracks and frames else None
     if conflicts:
         # the primary safety measure of the joint experiment (PRD 10.9.3) again at other TTC and stale thresholds
         conflicts["sensitivity"] = {}
         for key, (ttc, stale) in CONFLICT_SENSITIVITY_RUNS.items():
-            alt = receivers.conflicts(tracks, by_vehicle, vehicle_of, stale, outage_times, extend, ttc_s=ttc)
+            alt = receivers.conflicts(tracks, by_vehicle, vehicle_of, stale, outage_times, extend, ttc_s=ttc, road=road,
+                                      warmup_s=CONFLICT_WARMUP_S)
             conflicts["sensitivity"][key] = {"ttc_s": ttc, "stale_s": stale, "exposure_share": alt["exposure_share"] if alt else None}
     # phase 4: the stations' operation counters
     ops = op_counters.analyse(logs, [{"vehicle": name, "t": c["t"], "silent_ms": c["silent_ms"]}
@@ -583,6 +603,7 @@ def analyse(results_dir):
             "denm_unexplained": warnings["unexplained"] if warnings else None,
             "denm_id_leaks": warnings["id_leaks"] if warnings else None,
             "conflicts": conflicts["conflicts"] if conflicts else None,
+            "encounters": conflicts["encounters"] if conflicts else None,
             "conflict_exposure_s": conflicts["exposure_s"] if conflicts else None,
             "conflict_exposure_share": conflicts["exposure_share"] if conflicts else None,
             **{f"conflict_exposure_share_{key}": conflicts["sensitivity"][key]["exposure_share"] if conflicts else None

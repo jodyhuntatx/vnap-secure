@@ -179,6 +179,28 @@ class OverrideTest(unittest.TestCase):
                          ["defaults.pseudonyms.cert: only administrators may set this"])
 
 
+class MobilityStartTest(unittest.TestCase):
+    TEXT = ('[defaults]\nsecurity = "certs-v3"\n[pki]\n[[stations]]\nname = "rsu"\nstation_type = 15\n'
+            '[[stations]]\nname = "a"\npseudonyms = {}\nmobility = %s\n[control]\n')
+
+    def test_a_negative_start_runs_into_the_laps(self):
+        sc = load_scenario(scenario_file(self.TEXT % '{ crossing = [40.2, -8.4], start_s = -30 }'))
+        self.assertEqual(sc["stations"][1]["mobility"]["start_s"], -30)
+
+    def test_road_start_phase_and_client_phase(self):
+        sc = load_scenario(scenario_file(self.TEXT % '{ crossing = [40.2, -8.4] }'),
+                           sets=['control.start_phase="random"', 'control.client.phase="random"'])
+        self.assertEqual((sc["control"]["mobility"]["road"], sc["control"]["mobility"]["start_phase"]), ("lanes", "random"))
+        self.assertEqual(sc["control"]["client"]["phase"], "random")
+        with self.assertRaises(ScenarioError):
+            load_scenario(scenario_file(self.TEXT % '{ crossing = [40.2, -8.4] }'), sets=['control.road="dirt"'])
+
+    def test_a_route_vehicle_cannot_start_early(self):
+        with self.assertRaises(ScenarioError) as ctx:
+            load_scenario(scenario_file(self.TEXT % '{ route = [[40.2, -8.4], [40.3, -8.4]], start_s = -30 }'))
+        self.assertIn("mobility.start_s must be >= 0", str(ctx.exception.errors))
+
+
 class ErrorPathTest(unittest.TestCase):
     def test_paths(self):
         cases = {

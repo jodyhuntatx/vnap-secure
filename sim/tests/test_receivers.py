@@ -1,4 +1,5 @@
 """vnapsim.receivers: verification, warning probe and conflict exposure on synthetic records (no docker)."""
+import math
 import os
 import sys
 import unittest
@@ -152,6 +153,15 @@ class Verification(unittest.TestCase):
         self.assertEqual([sid for _, sid in changes["car1"]], [900])
 
 
+def path_track(at, seconds, lat0=40.0, lon0=-8.0):
+    """5 Hz true positions along at(tau) -> (x m, y m, speed, heading)."""
+    out = []
+    for k in range(int(seconds * 5) + 1):
+        x, y, speed, heading = at(k / 5)
+        out.append((T0 + k / 5, lat0 + y / 111195.0, lon0 + x / (111195.0 * math.cos(math.radians(lat0))), speed, heading))
+    return out
+
+
 def track(start_xy, v, seconds, lat0=40.0, lon0=-8.0):
     """5 Hz true positions moving at constant velocity v (m/s east, north) from start_xy (m)."""
     import math
@@ -211,6 +221,50 @@ class Conflicts(unittest.TestCase):
         self.assertLess(c3["conflict_s"], c5["conflict_s"])
         self.assertEqual(c3["exposure_share"], 0.5)
         self.assertLess(c5["exposure_share"], c3["exposure_share"])
+
+    def test_oncoming_vehicles_pass_in_their_lanes(self):
+        # car1 east and car2 west along the same road: head-on on the centreline, no conflict on a real road
+        tracks = {2: track((-60, 0), (10, 0), 10), 3: track((60, 0), (-10, 0), 10)}
+        c = receivers.conflicts(tracks, {"car1": cams_of(tracks[2]), "car2": cams_of(tracks[3])},
+                                self.vehicle_of, 1.0, [], extend)
+        self.assertEqual((c["conflicts"], c["conflict_s"]), (0, 0.0))
+        self.assertGreater(c["oncoming_s"], 2.0)
+        # car2 catching up with car1 in the same direction is one (a rear-end conflict)
+        tracks = {2: track((0, 0), (5, 0), 10), 3: track((-40, 0), (15, 0), 10)}
+        c = receivers.conflicts(tracks, {"car1": cams_of(tracks[2]), "car2": cams_of(tracks[3])},
+                                self.vehicle_of, 1.0, [], extend)
+        self.assertEqual((c["conflicts"], c["oncoming_s"]), (2, 0.0))
+
+    def lanes(self, tracks):
+        return receivers.conflicts(tracks, {"car1": cams_of(tracks[2]), "car2": cams_of(tracks[3])},
+                                   self.vehicle_of, 1.0, [], extend, road="lanes")
+
+    def test_lanes_oncoming_is_no_conflict(self):
+        # east in the southern lane, west in the northern one: footprints 1.7 m apart as they pass
+        c = self.lanes({2: track((-60, -1.75), (10, 0), 10), 3: track((60, 1.75), (-10, 0), 10)})
+        self.assertEqual((c["conflicts"], c["encounters"]), (0, 0))
+
+    def test_lanes_left_turn_across_the_oncoming_lane(self):
+        # car1 north in its lane, then left on an 11 m arc across the southbound lane (x = -1.75), where car2
+        # comes straight down; they meet about 8 s in
+        def turning(tau):
+            if tau < 6.15:
+                return 1.75, -40 + 5 * tau, 5.0, 0.0
+            a = (tau - 6.15) * 5 / 11
+            if a < math.pi / 2:
+                return -9.25 + 11 * math.cos(a), -9.25 + 11 * math.sin(a), 5.0, (-math.degrees(a)) % 360
+            return -9.25 - 5 * (tau - 6.15 - 11 * math.pi / 10), 1.75, 5.0, 270.0
+        c = self.lanes({2: path_track(turning, 12), 3: track((-1.75, 62.5), (0, -8), 12)})
+        self.assertEqual((c["conflicts"], c["encounters"]), (2, 1))
+        self.assertGreater(c["conflict_s"], 6.0)   # 4 s and more each way
+
+    def test_lanes_rear_end_and_crossing(self):
+        rear = self.lanes({2: track((0, -1.75), (5, 0), 10), 3: track((-40, -1.75), (15, 0), 10)})
+        self.assertEqual(rear["encounters"], 1)
+        crossing = self.lanes({2: track((-60, -1.75), (10, 0), 10), 3: track((1.75, -60), (0, 10), 10)})
+        self.assertEqual(crossing["encounters"], 1)
+        self.assertEqual(crossing["missed"], 0)   # fresh CAMs: each saw the other coming
+        self.assertEqual(crossing["road"], "lanes")
 
     def test_outage_ticks_left_out(self):
         cams = {"car1": cams_of(self.tracks[2]), "car2": cams_of(self.tracks[3], silent=(0.5, 9))}

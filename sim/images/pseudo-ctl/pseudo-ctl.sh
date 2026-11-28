@@ -15,6 +15,7 @@
 #                     once:     one event after DELAY seconds (INDEX: pool index, default next), then idle
 #                     manual:   no events of its own; use "docker exec <container> change <station> [index]"
 #   INTERVAL (30), MIN_INTERVAL (10), MAX_INTERVAL (60), DELAY (5), INDEX
+#   OFFSET            periodic: the first event after OFFSET seconds instead of one INTERVAL
 #   COUNT             stop sending after this many events per station (0 = unlimited)
 set -e
 
@@ -50,7 +51,7 @@ send_loop() {  # station
     station=$1 sent=0
     while [ "${COUNT:-0}" -eq 0 ] || [ $sent -lt "$COUNT" ]; do
         case $MODE in
-            periodic) sleep "${INTERVAL:-30}" ;;
+            periodic) if [ $sent -eq 0 ] && [ -n "$OFFSET" ]; then sleep "$OFFSET"; else sleep "${INTERVAL:-30}"; fi ;;
             random)   sleep "$(random_between "${MIN_INTERVAL:-10}" "${MAX_INTERVAL:-60}")" ;;
         esac
         change "$station" "" "$MODE" || true

@@ -61,7 +61,7 @@ MOBILITY = {
         {"type": "object", "additionalProperties": False, "required": ["crossing"], "properties": {
             "crossing": LATLON, "arm_m": _num("length of the roads from the crossing", 10, 5000, 150),
             "start_arm": _str("road the vehicle starts on", "east", ["north", "east", "south", "west"]),
-            "speed_kmh": _num("constant speed", 0, 589.7, 50), "start_s": _num("start delay", 0, None, 0)}},
+            "speed_kmh": _num("constant speed", 0, 589.7, 50), "start_s": _num("start delay; negative: already driving for that long", None, None, 0)}},
     ],
 }
 
@@ -130,6 +130,11 @@ SCENARIO_SCHEMA = {
                         "mobility_ip": _str("mobility client address", **ASSIGNED),
                         "mobility_rate_hz": _num("position updates per second", 0, 50, 5),
                         "mobility_seed": _num("random turns seed (default: new)", None, None, None, True),
+                        "start_phase": _str("crossing laps: layout (each vehicle's start_s) or random (each at a random "
+                                            "point of its laps, from the mobility seed, at least 20 m apart)",
+                                            "layout", ["layout", "random"]),
+                        "road": _str("crossing laps: lanes (each direction in its own lane, turns on arcs at turn speed) "
+                                     "or centreline (the model before 2026-11-28)", "lanes", ["lanes", "centreline"]),
                         "auth": {"type": "object", "description": "broker account: names of environment variables", **ADMIN,
                                  "properties": {"username_env": _str("variable"), "password_env": _str("variable")}},
                         "client": {"type": "object", "additionalProperties": False, "properties": {
@@ -139,6 +144,9 @@ SCENARIO_SCHEMA = {
                             "max_interval": _num("random mode maximum", 1, None, 60),
                             "count": _num("stop after this many events (0: no limit)", 0, None, 0, True),
                             "delay": _num("once mode delay", 0, None, 5), "index": _num("once mode pool index", 0, None, None, True),
+                            "phase": _str("periodic mode: fixed (the first events after one interval) or random (after an "
+                                          "offset in [0, interval) drawn from the mobility seed, the same for every station)",
+                                          "fixed", ["fixed", "random"]),
                             "stations": {"type": "array", "items": {"type": "integer"},
                                          "description": "station IDs (default: all with pseudonyms)"}}},
                         "dynamic_mix_zone": {

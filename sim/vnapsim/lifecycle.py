@@ -366,6 +366,10 @@ def scenario_up(sc, dry_run=False, wait=30.0, claimed=None, limits=None):
                 progress(f"waiting for the collector {co['name']} to subscribe ...")
                 if not wait_for_log(co["name"], "[COLLECTOR] live", COLLECTOR_READY_S):
                     progress(f"the collector has not reached every station's broker after {COLLECTOR_READY_S} s; continuing")
+        # random turns (and random phases): a fixed seed repeats a run; otherwise a new one, recorded in the config
+        mob_seed = None
+        if c and c.get("mobility"):
+            mob_seed = c["mobility"]["seed"] if c["mobility"]["seed"] is not None else random.randrange(1 << 31)
         if c:
             cl = c["client"]
             if not dry_run:
@@ -377,6 +381,10 @@ def scenario_up(sc, dry_run=False, wait=30.0, claimed=None, limits=None):
                     "-e", f"MAX_INTERVAL={cl['max_interval']}", "-e", f"COUNT={cl['count']}", "-e", f"DELAY={cl['delay']}"]
             if cl["index"] is not None:
                 args += ["-e", f"INDEX={cl['index']}"]
+            if cl["mode"] == "periodic" and cl["phase"] == "random":
+                # the same offset for every station (they still change together), from the run's seed
+                offset = random.Random(f"{mob_seed}/client-phase").uniform(0, float(cl["interval"]))
+                args += ["-e", f"OFFSET={offset:.1f}"]
             r.run(args + [ctl_image, "client"])
             r.created_containers.append(cl["name"])
         if c and c.get("mobility"):
@@ -392,9 +400,8 @@ def scenario_up(sc, dry_run=False, wait=30.0, claimed=None, limits=None):
                       "vehicles": [{"station_id": st["station_id"], **st["mobility"]}
                                    for st in sc["stations"] if st.get("mobility")],
                       "mix_zones": mo["mix_zones"], "dynamic_mix_zone": mo["dynamic_mix_zone"],
-                      "pseudonym_topic": "vnap/pseudonym",
-                      # random turns: a fixed seed repeats a run; otherwise a new one, recorded in the config
-                      "seed": mo["seed"] if mo["seed"] is not None else random.randrange(1 << 31)}
+                      "pseudonym_topic": "vnap/pseudonym", "road": mo["road"], "start_phase": mo["start_phase"],
+                      "seed": mob_seed}
             # the position recorder writes to memory: a stalled disk must not stall the vehicles
             r.run(["run", "-d", "--name", mo["name"], "--network", ctl, "--ip", mo["ip"], "--tmpfs", LOGS_TMPFS,
                    *run_labels(sc, run_id, "mobility"),

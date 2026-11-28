@@ -9,7 +9,10 @@
                 change are counted as identity leaks (a station image without the DENM stationId fix)
   conflicts     from the recorded true positions and the reference receiver's CAMs: pairs of vehicles
                 whose true time-to-collision is below CONFLICT_TTC_S, and the time in such a conflict
-                during which one's latest information about the other is stale or shows no conflict
+                during which one's latest information about the other is stale or shows no conflict.
+                Runs with lanes (the mobility model's default from 2026-11-28): the vehicles' footprints
+                along the positions they really drove; earlier runs on the centreline: constant-velocity
+                TTC between points, with oncoming vehicles (more than ONCOMING_DEG apart) left out
 
 The receivers cannot link the identities themselves; the analysis maps stationIds to vehicles from the
 station logs ([IDCHANGE] facilities lines), as the scoring does with certificates.
@@ -26,6 +29,9 @@ from .logs import RE_IDC_FAC
 VERIFY_WINDOW_S = 5.0     # failures this soon after a receiver first hears the new identity count against the change
 CONFLICT_TTC_S = 4.0      # forward-collision and intersection warnings act in this range
 CONFLICT_DISTANCE_M = 4.0  # centres this close count as a collision (about a car length)
+ONCOMING_DEG = 150.0      # centreline runs: headings this far apart are oncoming, in the other lane
+FOOTPRINT_M = (4.5, 1.8)  # a car's length and width: runs with lanes judge conflicts by footprints overlapping
+FOOTPRINT_REACH_M = math.hypot(*FOOTPRINT_M)   # centres farther apart than this: the footprints cannot overlap
 DELAY_TOLERANCE_MS = 250  # scheduling slack of the probe, the broker and the station
 SILENCE_SLACK_S = 0.25    # a trigger this soon before the change line may still meet the silence
 STARTUP_S = 2.0           # warnings triggered before the recording plus this are left out: receivers still starting
@@ -235,6 +241,14 @@ def _velocity(speed, heading):
     return speed * math.sin(math.radians(heading)), speed * math.cos(math.radians(heading))
 
 
+def oncoming(va, vb):
+    """Velocities more than ONCOMING_DEG apart (False when either vehicle stands still)."""
+    na, nb = math.hypot(*va), math.hypot(*vb)
+    if na == 0 or nb == 0:
+        return False
+    return (va[0] * vb[0] + va[1] * vb[1]) / (na * nb) < math.cos(math.radians(ONCOMING_DEG))
+
+
 def ttc(pa, va, pb, vb, distance=CONFLICT_DISTANCE_M):
     """Time until two points moving at constant velocity come within `distance` (0 if they already are);
     None if they never do."""
@@ -252,50 +266,116 @@ def ttc(pa, va, pb, vb, distance=CONFLICT_DISTANCE_M):
     return (-b - math.sqrt(disc)) / (2 * a)
 
 
-def conflicts(tracks, cams, vehicle_of, stale_s, outages, extend, ttc_s=CONFLICT_TTC_S):
+def _corners(p, heading, length=FOOTPRINT_M[0], width=FOOTPRINT_M[1]):
+    """The four corners of a vehicle's footprint, centred on p (m east, north), along heading (deg)."""
+    h = math.radians(heading)
+    fx, fy = math.sin(h), math.cos(h)        # forward
+    rx, ry = fy, -fx                         # right
+    hl, hw = length / 2, width / 2
+    return [(p[0] + fx * a + rx * b, p[1] + fy * a + ry * b) for a, b in ((hl, hw), (hl, -hw), (-hl, -hw), (-hl, hw))]
+
+
+def overlap(pa, ha, pb, hb):
+    """Do two footprints overlap (separating axis test on the rectangles' edge normals)?"""
+    if (pa[0] - pb[0]) ** 2 + (pa[1] - pb[1]) ** 2 > FOOTPRINT_REACH_M ** 2:
+        return False
+    ca, cb = _corners(pa, ha), _corners(pb, hb)
+    for h in (ha, ha + 90, hb, hb + 90):
+        ax, ay = math.sin(math.radians(h)), math.cos(math.radians(h))
+        a = [x * ax + y * ay for x, y in ca]
+        b = [x * ax + y * ay for x, y in cb]
+        if max(a) < min(b) or max(b) < min(a):
+            return False
+    return True
+
+
+def conflicts(tracks, cams, vehicle_of, stale_s, outages, extend, ttc_s=CONFLICT_TTC_S, road="centreline",
+              warmup_s=0.0):
     """Conflict exposure between every pair of vehicles. `tracks`: {station id: [(t, lat, lon, speed,
     heading)]} (5 Hz), `cams`: {vehicle: [(t, cert, bytes, full, lat, lon, speed, heading, sid)]} as the
-    reference receiver heard them, `vehicle_of`: station id -> vehicle name. Ticks during outages are left out."""
+    reference receiver heard them, `vehicle_of`: station id -> vehicle name. Ticks during outages and the
+    first `warmup_s` of the recording are left out.
+
+    road "lanes" (the mobility model with lanes and turn arcs): a conflict is a moment from which the two
+    vehicles' footprints (FOOTPRINT_M) overlap within ttc_s along the positions they really drove (nobody
+    yields in the model). The receiver's view: its own path as it really drove it, the other at constant
+    velocity from its latest CAM, extended to now. road "centreline" (runs before lanes): constant-velocity
+    TTC between points, CONFLICT_DISTANCE_M apart, oncoming vehicles left out."""
     ids = [sid for sid in tracks if vehicle_of.get(sid) in cams]
     if len(ids) < 2:
         return None
+    lanes = road == "lanes"
     lat0, lon0 = tracks[ids[0]][0][1], tracks[ids[0]][0][2]
     by_time = {}
     for sid in ids:
         for t, lat, lon, speed, heading in tracks[sid]:
-            by_time.setdefault(round(t, 3), {})[sid] = (_xy(lat, lon, lat0, lon0), _velocity(speed, heading))
+            by_time.setdefault(round(t, 3), {})[sid] = (_xy(lat, lon, lat0, lon0), _velocity(speed, heading), heading)
     ticks = sorted(by_time)
     step = statistics.median(b - a for a, b in zip(ticks, ticks[1:])) if len(ticks) > 1 else 0.2
+    horizon = int(round(ttc_s / step))
+    true_ttc = {}
+    if lanes:
+        # per pair, the next tick at which the footprints overlap (scanned backwards): the true TTC
+        for ra, rb in ((a, b) for k, a in enumerate(ids) for b in ids[k + 1:]):
+            nxt = [None] * len(ticks)
+            following = None
+            for k in range(len(ticks) - 1, -1, -1):
+                now = by_time[ticks[k]]
+                if ra in now and rb in now and overlap(now[ra][0], now[ra][2], now[rb][0], now[rb][2]):
+                    following = k
+                elif not (ra in now and rb in now):
+                    following = None
+                nxt[k] = following
+            true_ttc[(ra, rb)] = true_ttc[(rb, ra)] = nxt
     cursor = {v: -1 for v in cams}
     state = {}   # (receiver, other) -> current conflict: {"start", "stale_all"}
-    exposure = conflict_time = 0.0
+    exposure = conflict_time = oncoming_time = 0.0
     events, pairs = [], {}
-    for t in ticks:
-        if any(lo <= t <= hi for lo, hi in outages):
+    for k, t in enumerate(ticks):
+        if any(lo <= t <= hi for lo, hi in outages) or t < ticks[0] + warmup_s:
             continue
         now = by_time[t]
         latest = {}
         for v, rows in cams.items():
-            k = cursor[v]
-            while k + 1 < len(rows) and rows[k + 1][0] <= t:
-                k += 1
-            cursor[v] = k
-            latest[v] = rows[k] if k >= 0 else None
+            c = cursor[v]
+            while c + 1 < len(rows) and rows[c + 1][0] <= t:
+                c += 1
+            cursor[v] = c
+            latest[v] = rows[c] if c >= 0 else None
         for ra in ids:
             for rb in ids:
                 if ra == rb or ra not in now or rb not in now:
                     continue
-                (pa, va), (pb, vb) = now[ra], now[rb]
-                true = ttc(pa, va, pb, vb)
+                (pa, va, ha), (pb, vb, hb) = now[ra], now[rb]
                 key = (vehicle_of[ra], vehicle_of[rb])   # what ra's vehicle knows about rb's
-                in_conflict = true is not None and true < ttc_s
+                if lanes:
+                    nxt = true_ttc[(ra, rb)][k]
+                    in_conflict = nxt is not None and nxt - k <= horizon
+                else:
+                    true = ttc(pa, va, pb, vb)
+                    in_conflict = true is not None and true < ttc_s
+                    if in_conflict and oncoming(va, vb):
+                        oncoming_time += step   # passing in the other lane
+                        in_conflict = False
                 cam = latest.get(vehicle_of[rb])
                 stale = cam is None or t - cam[0] > stale_s or cam[4] is None
                 missed = stale
-                if not stale:
+                if not stale and in_conflict:
                     lat, lon = extend(cam[4], cam[5], cam[6], cam[7], t - cam[0])
-                    believed = ttc(pa, va, _xy(lat, lon, lat0, lon0), _velocity(cam[6], cam[7]))
-                    missed = believed is None or believed >= ttc_s
+                    if lanes:
+                        pb_seen, vb_seen = _xy(lat, lon, lat0, lon0), _velocity(cam[6], cam[7])
+                        missed = True
+                        for d in range(0, horizon + 1):
+                            own = by_time.get(ticks[k + d]) if k + d < len(ticks) else None
+                            if not own or ra not in own:
+                                break
+                            seen = (pb_seen[0] + vb_seen[0] * d * step, pb_seen[1] + vb_seen[1] * d * step)
+                            if overlap(own[ra][0], own[ra][2], seen, cam[7]):
+                                missed = False
+                                break
+                    else:
+                        believed = ttc(pa, va, _xy(lat, lon, lat0, lon0), _velocity(cam[6], cam[7]))
+                        missed = believed is None or believed >= ttc_s
                 if in_conflict:
                     conflict_time += step
                     pairs.setdefault(key, {"conflict_s": 0.0, "exposure_s": 0.0})
@@ -314,8 +394,12 @@ def conflicts(tracks, cams, vehicle_of, stale_s, outages, extend, ttc_s=CONFLICT
         events.append({"receiver": key[0], "other": key[1], "from": cur["start"], "to": ticks[-1],
                        "missed": cur["stale_all"], "exposure_s": round(cur["exposure_s"], 2)})
     return {
-        "ttc_s": ttc_s, "distance_m": CONFLICT_DISTANCE_M, "stale_s": stale_s,
-        "conflicts": len(events), "conflict_s": round(conflict_time, 1), "exposure_s": round(exposure, 1),
+        "road": road, "ttc_s": ttc_s, "stale_s": stale_s, "warmup_s": warmup_s,
+        **({"footprint_m": list(FOOTPRINT_M)} if lanes else
+           {"distance_m": CONFLICT_DISTANCE_M, "oncoming_deg": ONCOMING_DEG, "oncoming_s": round(oncoming_time, 1)}),
+        "conflicts": len(events),
+        "encounters": len({(frozenset((e["receiver"], e["other"])), e["from"]) for e in events}),
+        "conflict_s": round(conflict_time, 1), "exposure_s": round(exposure, 1),
         "exposure_share": round(exposure / conflict_time, 3) if conflict_time else None,
         "missed": sum(1 for e in events if e["missed"]),
         "pairs": [{"receiver": a, "other": b, "conflict_s": round(v["conflict_s"], 1), "exposure_s": round(v["exposure_s"], 1)}

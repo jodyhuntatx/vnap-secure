@@ -4,10 +4,10 @@ Product requirements: multi-user web service and per-run PKI with butterfly cert
 
 | Item | Value |
 |---|---|
-| Document | Product requirements document (PRD), draft 0.6 |
-| Date | 2026-11-28 (draft 0.1: 2026-10-07; draft 0.2: 2026-11-24; draft 0.3: 2026-11-25; draft 0.4: 2026-11-26; draft 0.5: 2026-11-27) |
+| Document | Product requirements document (PRD), draft 0.8 |
+| Date | 2026-11-28 (draft 0.1: 2026-10-07; draft 0.2: 2026-11-24; draft 0.3: 2026-11-25; draft 0.4: 2026-11-26; draft 0.5: 2026-11-27; draft 0.6 and 0.7: 2026-11-28) |
 | Owner | Joseph Hunt |
-| Status | Phases 1 to 9 delivered, except the MCP endpoint of phase 9 (see [8. Delivery plan](#8-delivery-plan)). Draft 0.2 adds the station requirements of section 5.10 (STA-1 to STA-4); draft 0.3 merges the overhead measurement design (5.11, section 10), whose phases 1 to 6 are delivered; draft 0.4 makes the conflict exposure share the primary safety measure of the joint experiment (10.9.3); draft 0.5 explains its frontier (10.9.6); draft 0.6 revises the dominance rule and the hard limit after stage A (10.9.6) and reports stage A of phase 7 (10.9.10) |
+| Status | Phases 1 to 9 delivered, except the MCP endpoint of phase 9 (see [8. Delivery plan](#8-delivery-plan)). Draft 0.2 adds the station requirements of section 5.10 (STA-1 to STA-4); draft 0.3 merges the overhead measurement design (5.11, section 10), whose phases 1 to 6 are delivered; draft 0.4 makes the conflict exposure share the primary safety measure of the joint experiment (10.9.3); draft 0.5 explains its frontier (10.9.6); draft 0.6 revises the dominance rule and the hard limit after stage A (10.9.6) and reports stage A of phase 7 (10.9.10); draft 0.7 adds the 8-vehicle scenario (10.11); draft 0.8 redesigns stage A after the conflicts were corrected (10.9.11) |
 | Repositories | vnap-secure (harness, vnapctl, service, docs), vanetza-nap patch set in `patches/vanetza-nap/` (socktap patches), C-ITS-PKI (certificate tooling) |
 | Source | `Specs/VNAP-Secure-Simulation-Service-PRD.md`; the PDF is generated from it (`make docs-pdf`) |
 
@@ -21,6 +21,8 @@ Product requirements: multi-user web service and per-run PKI with butterfly cert
 | 0.4 | 2026-11-26 | after the pilot (10.9.9): the primary safety measure of the joint experiment is the conflict exposure share instead of the stale share, with both measures defined (10.9.3); seeds, sensitivity, charts and H4 follow; the open question on it is closed (10.14) |
 | 0.5 | 2026-11-27 | what the frontier of the joint experiment means: the Pareto frontier, dominance, and what it does not decide (10.9.6); the dominance rule stated as implemented |
 | 0.6 | 2026-11-28 | after stage A: the frontier's dominance rule counts a difference within the noise on neither side (10.9.6); the hard limit counts a change made during a silence and silences back to back as one silent time (10.9.6); the pilot's frontier is the mix zone alone (10.9.9); the results of stage A and the policies proposed for stage B (10.9.10) |
+| 0.7 | 2026-11-28 | the 8-vehicle scenario `crossing-8` (10.9.2, 10.11); the open question whether the host carries 8 vehicles answered (10.14) |
+| 0.8 | 2026-11-28 | approved 2026-11-28: conflicts leave out oncoming vehicles, which the mobility model drove on one centreline, and lanes, turn arcs and footprint conflicts replace that model (10.6.4); with them gone a 4-vehicle run has too few real conflicts for the conflict exposure share, so stage A is redesigned and pre-registered (10.9.11): random start phases, the stale share and the conflict exposure share both in the frontier (10.9.3, 10.9.5, 10.9.6); 12 vehicles (`crossing-12`) and 10-minute runs, stage B at 4, 8 and 12 vehicles (10.9.2, 10.9.11); the conflict figures of 10.9.9 and 10.9.10 are superseded |
 
 ## 1. Summary
 
@@ -369,7 +371,7 @@ ends (10.7).
 | ID change notification (PREPARE, COMMIT) | routers locked; new GN address, MAC and `stationId`, each derived with SHA-256; switch to the next certificate and key | nothing is sent with the old identifiers once PREPARE has started |
 | CAM timer restart | none worth counting | the first CAM after the change is skipped, the next comes after a random delay of up to one interval: up to two intervals without a CAM. From `vnap:r2-p21` the interval is the vehicle's current T_GenCam (about 0.4 s for a car at 36 km/h, 1 s when it keeps speed and heading) |
 | Silent period (optional) | none | all outgoing frames are dropped for a random time (`silent_min_ms` to `silent_max_ms`): CAMs, beacons and injected messages, warnings included |
-| First signed message | the full new certificate is attached; from `vnap:r2-p21` also on the first CAM after the silent period (STA-4) | receivers must check the new certificate's chain once |
+| First signed message | the full new certificate is attached; from `vnap:r2-p21` also on the first CAM after the silent period (STA-4), reliably from `vnap:r2-p22` | receivers must check the new certificate's chain once |
 | Refill (with `[pki]`) | a request over the control channel; per certificate: private key derivation, key check, chain check | none, unless the pool runs empty: changes are then refused |
 
 #### 10.2.2 Measured before this design
@@ -632,11 +634,26 @@ Vanetza-NAP has no collision detection or warning application, and the stations 
 estimate collision risk. Time-to-collision (TTC) is therefore computed by the analysis, not by
 the stations, from the recorded true positions, speeds and headings of each pair of vehicles.
 
-- **Conflict:** a pair of vehicles whose true TTC (constant speed and heading) is below a
-  threshold, 4 s, in the range used by forward-collision and intersection warnings.
+- **Conflict:** a pair of vehicles whose true time to collision (TTC) is below a threshold,
+  4 s, in the range used by forward-collision and intersection warnings. From draft 0.8 the
+  mobility model drives in lanes (each direction 1.75 m right of the centreline), turns on
+  circular arcs (6 m right, 11 m left, so a left turn sweeps across the oncoming lane) and
+  brakes for a turn to what 3 m/s² of lateral acceleration allows (about 15 and 21 km/h). The
+  true TTC is then the time until the two vehicles' footprints (4.5 × 1.8 m) overlap along
+  the positions they really drove, which captures turns; nobody yields in the model, so the
+  recording shows where each vehicle went. Runs on the earlier model (`control.road =
+  "centreline"`, every run before 2026-11-28) keep constant-velocity TTC between points 4 m
+  apart, with vehicles heading more than 150° apart left out: on the shared centreline they
+  passed through each other, about 85 % of all conflict time until `overhead.json` version 12.
+  Conflicts in the first 30 s of a recording are left out (stations starting).
+- **Encounter:** one conflict of an unordered pair of vehicles, from its start to its end; the
+  unit that the precision of the conflict exposure share rests on (10.9.11).
 - **Conflict exposure:** the time in conflict during which the receiving vehicle's latest
   information about the other is stale (older than 1 s), or during which its believed TTC, from
-  that information, is above the threshold while the true TTC is below.
+  that information, is above the threshold while the true TTC is below. In lane runs the
+  believed TTC takes the receiver's own path as it drove it and the other at constant velocity
+  from its latest CAM, extended to now: what a receiver knows of its own route and what V2X
+  tells it of the other.
 - **Missed conflicts:** conflicts that begin and end entirely within a stale period at the
   receiver.
 - **Conflict exposure share:** conflict exposure over the time in conflict, both summed over
@@ -732,12 +749,13 @@ another tested policy?
 | Change trigger | periodic every 30 s; periodic every 10 s; mix zone, `min_vehicles` 1; mix zone, `min_vehicles` 2; dynamic mix zone | existing scenario keys |
 | Silent period | none; 3 to 13 s; 6 to 12 s | `silent_min_ms`, `silent_max_ms` |
 | Baseline | no pseudonym changes | the reference for every cost measure |
-| Vehicles | 2, 4, 8 | 8 needs a new scenario on the crossing; to be confirmed that the host carries it |
+| Vehicles | 4, 8, 12 (2, 4, 8 until draft 0.8) | `crossing`, `crossing-8` and `crossing-12` (10.11); the host carries 8 (10.14) and 12 (10.9.11). 12 vehicles give the conflict exposure share enough encounters (10.9.11); 2 would give almost none |
 | Speeds | all equal; spread (e.g. 30 to 50 km/h) | equal speeds favour the defender in a mix zone |
 | Attacker | A0 with `link_window` 15 s, both techniques; later the strongest attacker in the adversarial archive; a guessing attacker | attackers are replayed on the same frames, so they cost no runs |
 
 Held fixed: full ID change, the CAM timer restart, CAM generation by EN 302 637-2 and the
-certificate after the silent period (station image `vnap:r2-p21` or later), random turns at the
+certificate after the silent period (station image `vnap:r2-p21` or later; `vnap:r2-p22` for the
+second stage A, 10.9.11), random turns at the
 crossing, certificate refill from the run's PKI, and the warning probe of 10.6.3. A policy is
 one combination of trigger and silent period: 15 policies and the baseline.
 
@@ -749,7 +767,7 @@ the primary ones.
 | Side | Primary | Secondary |
 |---|---|---|
 | Privacy | tracking success: correct links / pseudonym changes made, for the strongest attacker | longest chain followed; time and distance followed; correct links relative to the guessing attacker; mistake share; change synchronization ratio |
-| Safety | conflict exposure share: share of conflict time (true TTC below 4 s) in which a vehicle's information about the other was stale or showed no conflict | stale share; conflict exposure in seconds; conflicts missed; position error during gaps (95th percentile, extended variant); reception gap; delivery ratio; warning delay |
+| Safety | both, from draft 0.8 (10.9.11): stale share, and conflict exposure share (share of conflict time, true TTC below 4 s, in which a vehicle's information about the other was stale or showed no conflict) | conflict exposure in seconds; conflicts missed; encounters; position error during gaps (95th percentile, extended variant); reception gap; delivery ratio; warning delay |
 | Hard limit | no lost warnings outside what the silent period itself explains | warning loss rate |
 | Cost | reported, not optimised | chain checks per receiver and minute; CPU per change; certificates per vehicle and hour; pool storage; security bytes per message |
 
@@ -795,6 +813,20 @@ of conflicts. The stale share stays as a secondary measure and as a sensitivity 
 results can be compared with work that uses it. The change was made after the pilot and before
 any stage A run, and is recorded here for that reason.
 
+**Decision (draft 0.8, before the second stage A).** The draft 0.4 decision rested on
+conflicts that were mostly not conflicts: vehicles passing in opposite directions on the
+mobility model's single centreline (10.6.4). Without them a 4-vehicle run of the first stage A
+has about 3.5 directed conflicts (16 s), 40 to 50 % of them in the first 30 s, when the
+scenario starts the vehicles 1.5 s apart, and fewer than one encounter after that; the
+conflicts are the same for every policy of a seed, so a cell's conflict exposure share rests
+on 10 to 20 encounters, and the seeds needed for ± 0.05 rose to 96. With the correction the
+two measures also rank the policies the other way round (the mix zone goes silent where the
+vehicles meet: 29 % exposure share against 2 % for periodic changes every 30 s, at a fifth of
+their stale share). Neither measure is chosen over the other. Both are primary from draft 0.8,
+in a frontier on three measures (10.9.6), so that a conclusion does not depend on the choice,
+and stage A is redesigned to give the conflict exposure share enough encounters (10.9.11). The
+change is made before any run of the new design and is recorded here for that reason.
+
 The guessing attacker links every new pseudonym to a random silent track. Replayed on the same
 frames, it gives the chance level of each run empirically, instead of the formula 1 / vehicles,
 which ignores how many vehicles were actually silent at the moment.
@@ -806,7 +838,7 @@ which ignores how many vehicles were actually silent at the moment.
 | H1 | A silent period lowers tracking success to chance level only when several vehicles change together (mix zone with `min_vehicles` 2, dynamic mix zone); with periodic triggers it adds stale time without that effect | where silence is worth its cost |
 | H2 | Stale share is close to changes per second × (mean silent period + two CAM intervals) | a check that the measurement works; a large deviation means something else delays the first message |
 | H3 | Warning loss is close to the share of time spent silent | a check of the probe |
-| H4 | A dynamic mix zone reaches the tracking success of a fixed mix zone at a lower conflict exposure share | whether the dynamic zone is the better policy |
+| H4 | A dynamic mix zone reaches the tracking success of a fixed mix zone at a lower conflict exposure share and stale share | whether the dynamic zone is the better policy |
 | H5 | The policies on the frontier differ between 2, 4 and 8 vehicles | whether a single recommendation can hold across densities |
 
 #### 10.9.5 Runs
@@ -817,11 +849,15 @@ which ignores how many vehicles were actually silent at the moment.
   pipeline and measures the spread of the primary measures over seeds.
 - **Seeds:** chosen from the pilot so that the 95 % confidence interval of tracking success is
   at most ± 0.1 wide, for the strongest attacker and for each attacker alone, and that of the
-  conflict exposure share at most ± 0.05: 12 per cell (10.9.9).
-- **Stage A, screening:** all 15 policies and the baseline at 4 vehicles with spread speeds:
-  192 runs at 12 seeds, about 18 hours one after another.
+  conflict exposure share at most ± 0.05: 12 per cell (10.9.9). For the second stage A see
+  10.9.11.
+- **Stage A, screening:** all 15 policies and the baseline. First design: 4 vehicles with
+  spread speeds, 5 minutes, 192 runs (10.9.10). Second design, from draft 0.8:
+  12 vehicles with spread speeds, 10 minutes, random start phases, 192 runs at 12 seeds, about
+  35 hours (10.9.11).
 - **Stage B, conditions:** the policies on or near the stage A frontier (at most 5) and the
-  baseline, under all 6 combinations of vehicles and speeds: up to 432 runs, about 40 hours.
+  baseline, under all 6 combinations of vehicles (4, 8, 12) and speeds: up to 432 runs; at 10
+  minutes a run, about 80 hours.
 - **Runner:** `vnapctl sweep` (phase 3), shared with the adversarial agents design: a plan of
   scenario variants over a seed list, one results directory per run, resumable.
 
@@ -849,8 +885,9 @@ its numbers.
 
 - **Unit:** the run. Links within a run are not independent, so confidence intervals come from
   resampling runs (bootstrap over seeds), not links.
-- **Frontier:** a policy is dominated if another policy is better on at least one primary
-  measure beyond chance and worse on neither beyond chance. A difference is beyond chance when
+- **Frontier:** on three primary measures from draft 0.8: tracking success, stale share and
+  conflict exposure share. A policy is dominated if another policy is better on at least one
+  primary measure beyond chance and worse on none beyond chance. A difference is beyond chance when
   the 95 % bootstrap interval of the difference, paired by seed, excludes 0. Until draft 0.6 the
   rule asked for "no worse on both" by the means, so a difference within the noise could keep a
   dominated policy on the frontier: in stage A, periodic-30 with 3–13 s silence tracked 0.57
@@ -862,9 +899,15 @@ its numbers.
   silent period) starts a new one, so the two count as one silence. A warning lost or late is
   explained when every copy sent before it got through went out in a silent period, which also
   covers silences back to back with a gap shorter than the repetition interval.
+- **Enough encounters:** the conflict exposure share takes part in a condition's frontier only
+  if every cell of the condition has at least 200 encounters (10.6.4) after the first 30 s;
+  otherwise the frontier is on tracking success and stale share, and the share is reported with
+  its encounters. Conflicts in the first 30 s of a run (stations starting, the vehicles' first
+  CAMs) are left out of the share.
 - **Sensitivity:** the frontier is recomputed with the conflict exposure share at a TTC
-  threshold of 3 s and 5 s and a staleness threshold of 0.5 s and 2 s, with the stale share in
-  its place, and with each attacker. A statement that does not survive these is reported as conditional on the
+  threshold of 3 s and 5 s and a staleness threshold of 0.5 s and 2 s, on two measures (tracking
+  success with each safety measure alone, which shows which one a frontier policy owes its place
+  to), and with each attacker. A statement that does not survive these is reported as conditional on the
   setting it depends on.
 - **Hypotheses:** each is reported as supported, not supported or undecided, with the numbers.
 
@@ -901,6 +944,13 @@ cannot produce:
 | Validation | the setup has not been shown to reproduce known results | reproduce one or two published mix-zone or silent-period results; independent review |
 
 #### 10.9.9 Results of the pilot (phase 6)
+
+*The conflict figures here (conflict exposure share and seconds, conflicts missed) count
+oncoming vehicles on the shared centreline as conflicts and are superseded (10.6.4, 10.9.11).
+Re-analysed without them and without the first 30 s (`overhead.json` version 13) the conflict
+exposure share is 5.4 [2.8, 10.2] % for periodic-30 and 33.3 [10.7, 67.8] % for the mix zone,
+on about one encounter a run. Tracking success, the
+chance level, the stale share and the warnings are unaffected.*
 
 `sim/sweeps/joint-pilot.toml` on `vnap:r2-p21`: the baseline (no changes), changes every 30 s
 (`periodic-30`) and the crossing's mix zone with at least 2 vehicles (`mixzone-min2`), all with
@@ -971,7 +1021,16 @@ the figures here are with the conflict exposure share, the primary measure since
 - **Raw results:** `~/vnap-sweeps/joint-pilot` on the host (`frontier.txt`, `frontier.json`,
   `frontier-v4-spread.svg`).
 
-#### 10.9.10 Results of stage A (phase 7)
+#### 10.9.10 Results of stage A, first design (phase 7)
+
+*Superseded on the safety side by the second design (10.9.11). The conflict exposure share
+here counts oncoming vehicles on the shared centreline (10.6.4). Re-analysed without them
+and without the first 30 s (`overhead.json` version 13) a run has fewer than one encounter;
+the shares' intervals reach ± 25 points, the seeds needed for ± 0.05 rise to 251, and the 2-vehicle
+mix zone with 3–13 s moves from 29 % (with the first 30 s) to 3.8 %: too few encounters to rank
+policies on. Tracking
+success, the chance level, the stale share, the warnings and H1 to H3 are unaffected. The
+stage B proposal below is withdrawn; stage B is chosen from the second stage A.*
 
 `sim/sweeps/joint-stage-a.toml` on `vnap:r2-p21`: the 15 policies of 10.9.2 and the baseline,
 4 vehicles at 30, 37, 43 and 50 km/h, 5 minutes per run, seeds 301 to 312: 192 runs,
@@ -1052,6 +1111,115 @@ Hypotheses (10.9.4), at 4 vehicles with spread speeds:
 The dynamic mix zone is left out by the rule, though its result rests on untuned settings; a
 tuned dynamic zone is a candidate for a later stage. Raw results: `~/vnap-sweeps/joint-stage-a`
 on the host (`frontier.txt`, `frontier.json`, `frontier-v4-spread.svg`).
+
+#### 10.9.11 Stage A, second design (draft 0.8)
+
+*Status: approved 2026-11-28 and pre-registered before any run; the runs started 2026-11-28. Built:
+lanes, turn arcs and turn speeds in the mobility model; conflicts from footprints
+(`overhead.json` version 13); random start phases and the random phase of periodic changes;
+`crossing-12`; the three-measure frontier in `vnapctl frontier`; the station image `vnap:r2-p22`;
+the host trial (2 runs). Decided 2026-11-28:
+12 vehicles, 10-minute runs.*
+
+**Why.** With oncoming vehicles left out (10.6.4) the first stage A has too few real conflicts
+for the conflict exposure share: fewer than one encounter a run after the first 30 s, and most
+of the conflict time in the scenario's synchronised first approach (10.9.3, draft 0.8
+decision). The second design gives the share enough encounters, removes the start-up
+artefact, and puts both safety measures in the frontier so that no conclusion rests on the
+choice between them.
+
+| | First design (10.9.10) | Second design |
+|---|---|---|
+| Road | both directions on the centreline, turns at a point at full speed | lanes, turn arcs, braking for turns (10.6.4) |
+| Conflicts | constant-velocity TTC between points | footprints along the driven paths (10.6.4) |
+| Vehicles | 4 (`crossing`), spread speeds 30–50 km/h | 12 (`crossing-12`, three per arm), spread speeds 30, 32, 34, 35, 37, 39, 41, 43, 45, 46, 48, 50 km/h |
+| Run length | 5 min | 10 min |
+| Start | the scenario's layout: the vehicles reach the crossing 1.5 s apart | random: each vehicle at a random point of its laps, from the seed, at least 20 m apart (`control.start_phase`) |
+| Periodic changes | at multiples of the interval from the client's start, in every seed | the same, from a random offset in the interval, from the seed; the vehicles still change together (`control.client.phase`) |
+| Safety in the frontier | conflict exposure share | stale share and conflict exposure share (10.9.6) |
+| Warm-up | conflicts from the start | conflicts in the first 30 s left out |
+| Station image | `vnap:r2-p21` | `vnap:r2-p22`: STA-4 holds on every change (below) |
+| Seeds | 301–312 | 501–512 |
+| Runs | 192, 2026-11-26 to 28 | 192, about 35 h one after another, before repeats for host pauses |
+
+Plan: `sim/sweeps/joint-stage-a2.toml`. Policies, attackers, image, probe and the dynamic mix
+zone's settings are those of the first design.
+
+**Encounters expected.** From the mobility model alone, with lanes, turn arcs, footprints and
+the first 30 s left out, random start phases, 12 seeds each. The same calculation on the
+centreline model gave 0.8 encounters a run for the first design, where the runs measured 0.8.
+
+| Vehicles | Run | Encounters per run | Least in a run | Per cell, 12 seeds |
+|---|---|---|---|---|
+| 4 | 5 min | 1.4 | 0 | 17 |
+| 8 | 5 min | 5.2 | 2 | 62 |
+| 8 | 10 min | 9.8 | 6 | 118 |
+| 8 | 15 min | 15.5 | 9 | 186 |
+| 12 | 10 min | 29.2 | 23 | 350 |
+
+Footprints are stricter than points 4 m apart, so there are fewer encounters than on the
+centreline model (where 8 vehicles gave 24 a 10-minute run). For ± 0.05 on a share near 0.3 a
+cell needs about 300 encounters. Encounters grow with the number of vehicle pairs, so:
+
+| Option | Encounters per cell | Runs | Time, one after another |
+|---|---|---|---|
+| 8 vehicles, 30 min, 12 seeds | about 300 | 192 | about 100 h |
+| 8 vehicles, 15 min, 24 seeds | about 370 | 384 | about 105 h |
+| **12 vehicles, 10 min, 12 seeds** (chosen) | about 350 | 192 | about 35 h |
+
+Stage B's vehicle counts are then 4, 8 and 12 (10.9.2), with the conflict exposure share in
+the frontier at 12 only (the encounter minimum).
+
+**Analysis, fixed before the runs:**
+
+- **Primary measures:** tracking success of the strongest attacker; stale share; conflict
+  exposure share. **Frontier** on all three (10.9.6): a policy stays on it unless another is
+  better beyond chance on one and worse beyond chance on none.
+- **Encounter minimum:** 200 per cell after the first 30 s, or the share leaves the frontier of
+  the condition (10.9.6).
+- **Hard limit:** unchanged (10.9.6).
+- **Precision:** after 12 seeds, if a frontier policy's 95 % interval is wider than ± 0.1 on
+  tracking success, ± 0.05 on the conflict exposure share or ± 0.02 on the stale share, 6
+  seeds are added to every cell, once (18 in all), and the frontier is reported at 18 seeds,
+  whatever it shows. The rule looks only at interval widths, not at which policies are on the
+  frontier.
+- **Sensitivity:** as in 10.9.6, including the two-measure frontiers (tracking success with
+  each safety measure alone).
+- **Hypotheses:** H1 to H4 as in 10.9.4, at 12 vehicles; H2 and H3 are checks of the
+  measurement and are expected to hold as at 4 vehicles (10.9.10).
+
+**What carries over.** The first stage A stays valid where conflicts do not enter: tracking
+success, the chance level, the stale share, the warnings and H1 to H3 at 4 vehicles (10.9.10).
+They are reported as the 4-vehicle results and compared with the 12-vehicle ones.
+
+**Stage B.** At 4 and 8 vehicles the share cannot reach the encounter minimum at a practical
+run length (about 34 and 118 encounters a cell at 10 minutes and 12 seeds), so those
+conditions' frontiers are on tracking success and stale share, with the share reported. Stage
+B's policies are chosen from this stage A's frontier, at most 5 (10.9.5).
+
+**Host trial** (2026-11-28, `crossing-12`, the plan's settings, seed 599, 10 minutes):
+periodic-10 and the 2-vehicle mix zone, both 3–13 s. No unexplained warnings or gaps, no
+outages, CPU samples at most 0.12 s apart; the stations used 0.82 and 1.84 of the 4 cores; 27
+encounters a run (estimate 29), the same in both (the same seed drives the same paths); the
+random start and periodic phases worked. Periodic-10 had 12 verification failures, all from one
+change, which led to `vnap:r2-p22`.
+
+**Station image `vnap:r2-p22`.** On `vnap:r2-p21` about 0.4 % of changes (20 of 5,187 in the
+first stage A) sent their first CAM after the silent period with the certificate's digest, not
+the certificate, against STA-4, so no receiver could verify it. A CAM is signed before the DCC
+layer decides whether the silence is over; one signed in the last moment of the silence (signing
+takes about a millisecond, the CAM interval about 400 ms) could be the first on air. From
+`r2-p22` every CAM signed in the last 50 ms of a silence, and the first one after it, carries the
+certificate. Three 10-minute periodic-10 runs at 12 vehicles (seeds 601 to 603): no failed first
+CAM in 2,172 changes, where `r2-p21` would have had about 9.
+
+Built: `vnapctl frontier` on three measures with the encounter minimum, the two-measure
+sensitivity frontiers and the precision check; `control.start_phase = "random"` (each crossing vehicle at a random point of its laps,
+a negative `start_s` up to one lap drawn from the mobility seed, again until no two are within
+20 m); `control.client.phase = "random"` (periodic events from an offset drawn from the
+mobility seed in [0, interval), the same for every vehicle); lanes, turn arcs and turn speeds;
+conflicts from footprints, the 30 s warm-up and encounters (`overhead.json` version 13);
+`crossing-12`.
 
 ### 10.10 Metrics catalogue
 
@@ -1146,7 +1314,9 @@ run; 10.7.1 does so.
 | Joint analysis | `sim/vnapsim/frontier.py` (`vnapctl frontier`) | bootstrap intervals, frontier per condition, sensitivity, charts and the result table; seeds needed | phase 6 |
 | Pilot plan | `sim/sweeps/joint-pilot.toml` | two policies and the baseline, 10 seeds, 4 vehicles at spread speeds, 5 minutes; results in 10.9.9 | phase 6 |
 | Stage A plan | `sim/sweeps/joint-stage-a.toml` | the 15 policies and the baseline, 12 seeds, 4 vehicles at spread speeds, 5 minutes; results in 10.9.10 | phase 7 |
-| 8-vehicle scenario | `sim/scenarios/` | the crossing with 8 vehicles | phase 7, not built |
+| Stage A plan, second design | `sim/sweeps/joint-stage-a2.toml` | the 15 policies and the baseline, 12 seeds, 12 vehicles at spread speeds, 10 minutes, random start phases (10.9.11) | phase 7 |
+| 12-vehicle scenario | `sim/scenarios/crossing-12.toml` | the crossing with 12 vehicles, three per arm; the second and third four start already driving (about 25 and 45 s) | phase 7 |
+| 8-vehicle scenario | `sim/scenarios/crossing-8.toml` | the crossing with 8 vehicles, two per arm; the second four start half a lap behind, already driving (a negative `start_s`), so none waits at an arm end | phase 7 |
 | Misbehaving vehicle and detector (optional) | `sim/images/mobility/`, `sim/vnapsim/mbd.py` | false positions for chosen vehicles; plausibility checks on `messages.jsonl` | phase 8, not built |
 
 ### 10.12 Phases
@@ -1159,7 +1329,7 @@ run; 10.7.1 does so.
 | 3 | CPU sampler; baseline and sweep on the two scenarios, on `vnap:r2-p21` | cost-per-change slopes with their spread over seeds | 2026-11-25 (10.4.1) |
 | 5 | metrics, report section, Results tab for the counts and CPU; a test summary in `results/` | the sweep reported in the form of the existing summaries | 2026-11-25 |
 | 6 | joint experiment: guessing attacker, joint analysis, pilot | the seed count per cell is settled | 2026-11-26: 12 seeds (10.9.9) |
-| 7 | joint experiment: stages A and B, analysis, test summary | the frontier per condition and the hypotheses reported, with intervals and sensitivity | stage A 2026-11-28 (10.9.10) |
+| 7 | joint experiment: stages A and B, analysis, test summary | the frontier per condition and the hypotheses reported, with intervals and sensitivity | first stage A 2026-11-28 (10.9.10); second design approved 2026-11-28, running (10.9.11) |
 | 8 (optional) | misbehaving vehicle and detector; stage C: the frontier policies with one misbehaving vehicle | detection rate and time to detection reported with and without changes | |
 
 Phase 4 was moved ahead of phase 3, so that the sweep runs on one image with the counters. The
@@ -1195,11 +1365,18 @@ phase 4 run then showed every CAM carrying the full certificate, which led to ST
   the pilot, because changing them afterwards weakens the result.
 - Whether several run instances can run in parallel on the host; stages A and B take about two
   days one after another.
-- Whether the host carries 8 vehicles with a PKI, an eavesdropper and the collectors.
-- The TTC threshold for conflict exposure (4 s). Since draft 0.4 the conflict exposure share is
-  the primary safety measure (10.9.3). In the pilot the mix zone's share was highest at 3 s
-  and lowest at 5 s (10.9.9), so the threshold carries weight; 3 s and 5 s are reported as
+- Whether the host carries 8 vehicles with a PKI, an eavesdropper and the collectors: yes. Two
+  5-minute trial runs of `crossing-8` (2026-11-28, spread speeds, 3–13 s silence, the 2-vehicle
+  mix zone and periodic changes every 10 s) had no decode errors, verification failures,
+  unexplained warnings or gaps, or outages; CPU samples at most 0.12 s apart; the stations used
+  at most 0.95 of the 4 cores.
+- The TTC threshold for conflict exposure (4 s). The conflict exposure share is a primary
+  safety measure (10.9.3), so the threshold carries weight; 3 s and 5 s are reported as
   sensitivity.
+- Driver behaviour. Nobody yields, brakes for another vehicle or follows one in the mobility
+  model, so its conflicts are situations that need awareness, not collisions that would
+  happen; their number and timing are not those of real traffic. Realistic behaviour is the
+  SUMO and Artery step of 10.9.8.
 - The window for the change synchronization ratio: 2 s, or overlapping silent periods only.
 - Whether revocation and misbehaviour detection should get their own design, and whether the
   optional stage C is worth its runs before then.

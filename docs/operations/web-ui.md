@@ -136,7 +136,7 @@ data runs keep, so runs stopped before them show them too, without the position 
   - time, vehicle and logged silent period;
   - reception gap (last CAM under the old pseudonym to the first under the new one) and the
     CAMs missing in it;
-  - *Explained*: "yes" when the silent period plus two CAM intervals explain the gap, the
+  - *Explained*: "yes" when the silent period plus two CAM intervals (those at the change, each at least the median) explain the gap, the
     excess when they do not, *outage* when the host or receiver caused it;
   - the largest position error during the gap (last known and extended);
   - *History lost*: the time and CAMs under the old pseudonym that a receiver can no longer
@@ -179,6 +179,8 @@ heard) for 2 s are left out as start-up. A red note marks DENMs that still carri
 recorded positions, *conflict exposure*: the time two vehicles' true time-to-collision was
 below 4 s while one's information about the other was stale or showed no conflict, and its
 share of all the time in conflict (the primary safety measure of the joint experiment).
+Runs with lanes judge conflicts by the vehicles' footprints along the paths they drove; on
+the earlier centreline model, vehicles heading in opposite directions are no conflict.
 
 **Computation.** With the stations' operation counters (images from `vnap:r2-p20`) and CPU
 samples (runs with a collector from 2026-11-25): the ID change time on the vehicle, the chain

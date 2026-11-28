@@ -468,6 +468,7 @@ def load_scenario(ref, sets=(), instance=0, role="admin", policy=None, service_s
                        "mode": mode, "interval": client.get("interval", 30),
                        "min_interval": client.get("min_interval", 10), "max_interval": client.get("max_interval", 60),
                        "count": client.get("count", 0), "delay": client.get("delay", 5), "index": client.get("index"),
+                       "phase": client.get("phase", "fixed"),
                        "stations": client.get("stations") or [s["station_id"] for s in stations if s.get("pseudonyms")]},
             "auth": auth,
         }
@@ -483,9 +484,15 @@ def load_scenario(ref, sets=(), instance=0, role="admin", policy=None, service_s
             control["mobility"] = {"name": "mobility" + suffix,
                                    "ip": remap_ip(ctl_raw.get("mobility_ip", "192.168.99.4"), instance),
                                    "rate_hz": float(ctl_raw.get("mobility_rate_hz", 5)),
-                                   "seed": ctl_raw.get("mobility_seed")}
+                                   "seed": ctl_raw.get("mobility_seed"),
+                                   "road": ctl_raw.get("road", "lanes"),
+                                   "start_phase": ctl_raw.get("start_phase", "layout")}
             if control["mobility"]["seed"] is not None and not isinstance(control["mobility"]["seed"], int):
                 errors.append("control.mobility_seed must be an integer")
+            if control["mobility"]["start_phase"] not in ("layout", "random"):
+                errors.append("control.start_phase must be \"layout\" or \"random\"")
+            if control["mobility"]["road"] not in ("lanes", "centreline"):
+                errors.append("control.road must be \"lanes\" or \"centreline\"")
             if ctl_subnet and ipaddress.ip_address(control["mobility"]["ip"]) not in ctl_subnet:
                 errors.append(f"control.mobility_ip {control['mobility']['ip']} not in {ctl_subnet}")
             if not 0 < control["mobility"]["rate_hz"] <= 50:
@@ -750,7 +757,7 @@ def check_mobility(mob, where, errors):
     if not isinstance(mob, dict):
         errors.append(f"{where}: mobility must be a table {{ route = [[lat, lon], ...], speed_kmh = ... }}")
         return None
-    common = check_speed_start(mob, where, errors)
+    common = check_speed_start(mob, where, errors, laps="crossing" in mob)
     if "crossing" in mob:
         return check_crossing(mob, where, errors, common)
     unknown = set(mob) - {"route", "speed_kmh", "start_s", "loop"}
@@ -769,12 +776,14 @@ def check_mobility(mob, where, errors):
     return {"route": route, **common, "loop": bool(mob.get("loop", False)), "start": route[0]}
 
 
-def check_speed_start(mob, where, errors):
+def check_speed_start(mob, where, errors, laps=False):
+    """laps: crossing laps, where a negative start_s starts the vehicle that far into its laps (a route
+    vehicle waits at its first waypoint)."""
     speed = mob.get("speed_kmh", 50)
     if not isinstance(speed, (int, float)) or not 0 < speed <= 589.7:
         errors.append(f"{where}: mobility.speed_kmh must be in (0, 589.7] (CAM speed range)")
     start = mob.get("start_s", 0)
-    if not isinstance(start, (int, float)) or start < 0:
+    if not isinstance(start, (int, float)) or (start < 0 and not laps):
         errors.append(f"{where}: mobility.start_s must be >= 0")
     return {"speed_kmh": speed, "start_s": start}
 

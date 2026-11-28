@@ -11,18 +11,19 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 from vnapsim import frontier, overhead  # noqa: E402
 
-# policy: (A0 tracking success, guessing attacker, conflict exposure share, unexplained warnings)
+# policy: (A0 tracking success, guessing attacker, conflict exposure share, stale share, unexplained warnings)
 POLICIES = {
-    "quiet": (0.20, 0.25, 0.10, 0),      # low tracking, more exposure: on the frontier
-    "chatty": (0.70, 0.30, 0.01, 0),     # high tracking, hardly exposed: on the frontier
-    "worse": (0.75, 0.30, 0.12, 0),      # beaten on both by quiet
-    "lossy": (0.10, 0.20, 0.005, 3),     # best on both, but loses warnings: off the frontier
+    "quiet": (0.20, 0.25, 0.10, 0.10, 0),     # low tracking, more exposure: on the frontier
+    "chatty": (0.70, 0.30, 0.01, 0.01, 0),    # high tracking, hardly exposed: on the frontier
+    "worse": (0.75, 0.30, 0.12, 0.12, 0),     # beaten on all three by quiet
+    "lossy": (0.10, 0.20, 0.005, 0.005, 3),   # best on all, but loses warnings: off the frontier
+    "split": (0.50, 0.30, 0.02, 0.30, 0),     # the share better than quiet's, the stale share worst of all
 }
 SEEDS = [1, 2, 3, 4, 5]
 
 
-def sweep_dir(d):
-    for cell, (a0, guess, exposure, unexplained) in [("baseline", (None, None, 0.0, 0))] + list(POLICIES.items()):
+def sweep_dir(d, encounters=50):
+    for cell, (a0, guess, exposure, stale, unexplained) in [("baseline", (None, None, 0.0, 0.0, 0))] + list(POLICIES.items()):
         for i, seed in enumerate(SEEDS):
             out = os.path.join(d, "v4", cell, f"seed-{seed}")
             os.makedirs(out)
@@ -33,7 +34,7 @@ def sweep_dir(d):
                        "conflict_exposure_share": exposure + noise / 10,
                        "conflict_exposure_share_ttc_3": exposure * 0.9, "conflict_exposure_share_ttc_5": exposure * 1.1,
                        "conflict_exposure_share_stale_0_5": exposure * 1.3, "conflict_exposure_share_stale_2_0": exposure * 0.7,
-                       "stale_share": exposure / 2,
+                       "stale_share": stale + noise / 10, "encounters": encounters,
                        "denm_unexplained": unexplained if i == 0 else 0, "conflict_exposure_s": 100 * exposure}
             with open(os.path.join(out, "overhead.json"), "w") as f:
                 json.dump({"version": overhead.VERSION, "summary": summary}, f)
@@ -42,24 +43,51 @@ def sweep_dir(d):
     return d
 
 
+def rewrite(d, cell, change):
+    for i, seed in enumerate(SEEDS):
+        path = os.path.join(d, "v4", cell, f"seed-{seed}", "overhead.json")
+        with open(path) as f:
+            o = json.load(f)
+        change(o["summary"], i)
+        with open(path, "w") as f:
+            json.dump(o, f)
+
+
 class Frontier(unittest.TestCase):
-    def test_frontier_and_hard_limit(self):
+    def test_three_measures_and_hard_limit(self):
         with tempfile.TemporaryDirectory() as d:
             result, text = frontier.write_analysis(sweep_dir(d))
             self.assertTrue(os.path.isfile(os.path.join(d, "frontier-v4.svg")))
         c, = result["conditions"]
-        self.assertEqual(sorted(c["frontier"]["primary"]), ["chatty", "quiet"])
+        self.assertTrue(c["share_in_frontier"])
+        self.assertEqual(c["measures"], ["strongest", "stale_share", "conflict_exposure_share"])
+        self.assertEqual(sorted(c["frontier"]["primary"]), ["chatty", "quiet", "split"])
+        # split owes its place to the conflict exposure share
+        self.assertEqual(sorted(c["frontier"]["tracking and stale share"]), ["chatty", "quiet"])
+        self.assertEqual(sorted(c["frontier"]["tracking and conflict exposure share"]), ["chatty", "quiet", "split"])
+        for name in frontier.SHARE_VARIANTS:   # the share's variants scale every policy alike
+            self.assertEqual(sorted(c["frontier"][name]), ["chatty", "quiet", "split"], name)
         by = {p["policy"]: p for p in c["policies"]}
         self.assertFalse(by["lossy"]["within_limit"])
         self.assertEqual(by["lossy"]["warnings_unexplained"], 3)
-        self.assertEqual(c["baseline"]["runs"], 5)
-        for name in frontier.SAFETY:   # the sensitivity: the same two policies under every variant
-            self.assertEqual(sorted(c["frontier"][name]), ["chatty", "quiet"], name)
-        self.assertAlmostEqual(by["quiet"]["safety"]["primary"]["mean"], 0.10)
+        self.assertEqual((by["quiet"]["encounters"], c["encounters_min"], c["baseline"]["runs"]), (250, 250, 5))
+        self.assertAlmostEqual(by["quiet"]["safety"]["conflict exposure share"]["mean"], 0.10)
+        self.assertEqual(c["precision"], {"wide": [], "add_seeds": 0})
         self.assertIn("off the frontier", text)
+        self.assertIn("frontier on tracking success, stale share and conflict exposure share", text)
+
+    def test_too_few_encounters_leave_the_share_out(self):
+        for encounters in (30, None):   # 150 a cell, below 200; or not counted (an older overhead.json)
+            with tempfile.TemporaryDirectory() as d:
+                result, text = frontier.write_analysis(sweep_dir(d, encounters))
+            c, = result["conditions"]
+            self.assertFalse(c["share_in_frontier"])
+            self.assertEqual(sorted(c["frontier"]["primary"]), ["chatty", "quiet"])
+            self.assertNotIn("TTC 3 s", c["frontier"])
+            self.assertIn("reported but not used", text)
 
     def test_a_tie_within_the_noise_does_not_protect(self):
-        # "nearly": quiet's exposure within the noise (a hair lower on average), tracking far worse: dominated
+        # "nearly": quiet's safety within the noise (a hair lower on average), tracking far worse: dominated
         with tempfile.TemporaryDirectory() as d:
             sweep_dir(d)
             for i, seed in enumerate(SEEDS):
@@ -68,15 +96,28 @@ class Frontier(unittest.TestCase):
                 os.makedirs(out)
                 with open(os.path.join(src, "overhead.json")) as f:
                     o = json.load(f)
-                o["summary"]["tracking_success"] = 0.5 + (i - 2) * 0.01
-                o["summary"]["guess_tracking_success"] = 0.25
-                o["summary"]["conflict_exposure_share"] += (0.01, -0.01, 0.01, -0.01, -0.0025)[i]
+                wobble = (0.01, -0.01, 0.01, -0.01, -0.0025)[i]
+                o["summary"].update(tracking_success=0.5 + (i - 2) * 0.01, guess_tracking_success=0.25)
+                o["summary"]["conflict_exposure_share"] += wobble
+                o["summary"]["stale_share"] += wobble
                 with open(os.path.join(out, "overhead.json"), "w") as f:
                     json.dump(o, f)
                 with open(os.path.join(out, "sweep-run.json"), "w") as f:
                     json.dump({"group": "v4", "cell": "nearly", "seed": seed}, f)
             result, _ = frontier.write_analysis(d)
-        self.assertEqual(sorted(result["conditions"][0]["frontier"]["primary"]), ["chatty", "quiet"])
+        self.assertNotIn("nearly", result["conditions"][0]["frontier"]["primary"])
+
+    def test_the_precision_rule(self):
+        # quiet's tracking success spread over seeds: its interval is wider than +/- 0.1
+        with tempfile.TemporaryDirectory() as d:
+            sweep_dir(d)
+            rewrite(d, "quiet", lambda s, i: s.update(tracking_success=0.25 + (i - 2) * 0.15, guess_tracking_success=0.1))
+            result, text = frontier.write_analysis(d)
+        c, = result["conditions"]
+        self.assertIn("quiet", c["frontier"]["primary"])
+        self.assertEqual(c["precision"]["add_seeds"], 6)
+        self.assertEqual([(w["policy"], w["measure"]) for w in c["precision"]["wide"]], [("quiet", "tracking success")])
+        self.assertIn("add 6 seeds to every cell (once)", text)
 
     def test_strongest_attacker_and_intervals(self):
         with tempfile.TemporaryDirectory() as d:
@@ -98,13 +139,7 @@ class Frontier(unittest.TestCase):
         # sd 0.1 at +/- 0.05 needs (1.96 * 0.1 / 0.05)^2 = 15.4 seeds, more than tracking success at sd 0.1 (4)
         with tempfile.TemporaryDirectory() as d:
             sweep_dir(d)
-            for i, seed in enumerate(SEEDS):
-                path = os.path.join(d, "v4", "quiet", f"seed-{seed}", "overhead.json")
-                with open(path) as f:
-                    o = json.load(f)
-                o["summary"]["conflict_exposure_share"] = 0.10 + (i - 2) * 0.0632
-                with open(path, "w") as f:
-                    json.dump(o, f)
+            rewrite(d, "quiet", lambda s, i: s.update(conflict_exposure_share=0.10 + (i - 2) * 0.0632))
             result, _ = frontier.write_analysis(d)
         by = {p["policy"]: p for p in result["conditions"][0]["policies"]}
         self.assertEqual((by["quiet"]["seeds_driven_by"], by["quiet"]["seeds_needed"]), ("conflict exposure share", 16))
@@ -123,6 +158,7 @@ class Frontier(unittest.TestCase):
             lines = []
             self.assertEqual(frontier.main(argparse.Namespace(dir=d, json=False), log=lines.append), 0)
         self.assertIn("frontier, primary:", lines[0])
+        self.assertIn("frontier, tracking and stale share:", lines[0])
 
 
 if __name__ == "__main__":

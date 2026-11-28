@@ -13,7 +13,9 @@ paho.mqtt.client = types.ModuleType("paho.mqtt.client")
 for name, module in (("paho", paho), ("paho.mqtt", paho.mqtt), ("paho.mqtt.client", paho.mqtt.client)):
     sys.modules.setdefault(name, module)
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "images", "mobility"))
-from mobility import DynamicMixZone, HoldOff, MixZone, zone_events  # noqa: E402
+import math  # noqa: E402
+from mobility import (CentrelineCrossingVehicle, CrossingVehicle, DynamicMixZone, HoldOff, MixZone,  # noqa: E402
+                      distance, random_phases, zone_events)
 
 IN, OUT = (40.0, -8.0), (40.01, -8.0)   # the zone's centre; about 1.1 km north of it
 
@@ -157,3 +159,57 @@ class HoldOffTest(unittest.TestCase):
         self.events(39.0, {})
         out = self.events(40.0, {2: IN, 3: NEAR, 4: IN})
         self.assertEqual(sorted(k for s, k, _ in out if s == 2), ["dynamic", "zone"])
+
+
+class LanesTest(unittest.TestCase):
+    CENTRE = (40.208106, -8.4197756)
+
+    def vehicle(self, cls=CrossingVehicle, kmh=50, start=0.0):
+        return cls({"station_id": 2, "crossing": list(self.CENTRE), "arm_m": 150, "start_arm": "east",
+                    "speed_kmh": kmh, "start_s": start}, "x", 301)
+
+    def xy(self, ll):
+        return ((ll[1] - self.CENTRE[1]) * 111195 * math.cos(math.radians(self.CENTRE[0])), (ll[0] - self.CENTRE[0]) * 111195)
+
+    def drive(self, v, seconds=600, dt=0.2):
+        return [(k * dt, self.xy(v.state(k * dt)[0]), *v.state(k * dt)[1:]) for k in range(1, int(seconds / dt))]
+
+    def test_in_the_right_lane_on_every_straight(self):
+        for t, (x, y), speed, heading in self.drive(self.vehicle()):
+            h = round(heading) % 360
+            if h in (0, 180):
+                road = min((0, 150, -150), key=lambda c: abs(x - c))
+                self.assertAlmostEqual((x - road) * (1 if h == 0 else -1), 1.75, places=2)
+            elif h in (90, 270):
+                road = min((0, 150, -150), key=lambda c: abs(y - c))
+                self.assertAlmostEqual((road - y) * (1 if h == 90 else -1), 1.75, places=2)
+
+    def test_slows_for_turns_and_moves_smoothly(self):
+        path = self.drive(self.vehicle())
+        self.assertAlmostEqual(min(p[2] for p in path) * 3.6, math.sqrt(3.0 * 6.0) * 3.6, places=1)   # a right turn
+        for (t0, a, s0, _), (t1, b, s1, _) in zip(path, path[1:]):
+            self.assertLess(abs(math.dist(a, b) - (s0 + s1) / 2 * (t1 - t0)), 0.05)   # no jumps
+
+    def test_same_route_as_the_centreline_model(self):
+        lanes, centre = self.vehicle(), self.vehicle(CentrelineCrossingVehicle)
+        lanes.state(600)
+        centre.state(600)
+        n = min(len(lanes.pending_log), len(centre.pending_log))
+        self.assertEqual([x.split(": ", 1)[1] for x in lanes.pending_log[:n]],
+                         [x.split(": ", 1)[1] for x in centre.pending_log[:n]])
+
+    def test_negative_start_is_already_driving(self):
+        v = self.vehicle(start=-30.0)
+        self.assertGreater(v.state(0.0)[1], 0)
+        self.assertEqual(self.vehicle(start=5.0).state(1.0)[1], 0.0)   # waiting at the start arm
+
+    def test_random_start_phases(self):
+        raws = [{"station_id": i + 2, "crossing": list(self.CENTRE), "start_arm": arm, "speed_kmh": 30 + 2 * i}
+                for i, arm in enumerate(["east", "north", "west", "south"] * 3)]
+        a, b = random_phases(raws, CrossingVehicle, "x", 501), random_phases(raws, CrossingVehicle, "x", 501)
+        self.assertEqual(a, b)                                   # from the seed
+        self.assertNotEqual(a, random_phases(raws, CrossingVehicle, "x", 502))
+        self.assertTrue(all(v["start_s"] < 0 for v in a))
+        at0 = [CrossingVehicle(v, "x", 501).state(0.0)[0] for v in a]
+        self.assertGreaterEqual(min(distance(p, q) for i, p in enumerate(at0) for q in at0[i + 1:]), 20.0)
+

@@ -1,0 +1,103 @@
+description = "crossing with 8 vehicles: two per arm, the second four half a lap behind; mix zone, 6-12 s silence, certificates from the run's PKI; patient eavesdropper (15 s link window)"
+
+# The crossing scenario at twice the density, for the 8-vehicle condition of the joint
+# experiment (PRD 10.9.2, stage B). Layout, laps, mix zone and attacker are those of
+# crossing.toml; obu1 to obu4 start as there. obu5 to obu8 start on the same arms but have
+# already been driving for 37.5 to 33 s (a negative start_s): at 36 km/h they are halfway along
+# the ring at the start and reach the crossing about 22 s after the first four, so the zone sees
+# two groups a lap. They start on the ring, not parked at the arm ends, where the first four
+# start and where vehicles coming in from the ring would drive into them.
+# Not a template: the service's templates are the foundational scenarios.
+
+[defaults]
+security = "certs-v3"
+pseudonyms = { min_interval_ms = 1000, silent_min_ms = 6000, silent_max_ms = 12000 }
+
+[[stations]]
+name = "rsu"
+station_type = 15
+env = { VANETZA_LATITUDE = "40.208106", VANETZA_LONGITUDE = "-8.4197756" }
+
+[[stations]]
+name = "obu1"
+station_type = 5
+pseudonyms = {}
+mobility = { crossing = [40.208106, -8.4197756], arm_m = 150, start_arm = "east", speed_kmh = 36, start_s = 0 }
+
+[[stations]]
+name = "obu2"
+station_type = 5
+pseudonyms = {}
+mobility = { crossing = [40.208106, -8.4197756], arm_m = 150, start_arm = "north", speed_kmh = 36, start_s = 1.5 }
+
+[[stations]]
+name = "obu3"
+station_type = 5
+pseudonyms = {}
+mobility = { crossing = [40.208106, -8.4197756], arm_m = 150, start_arm = "west", speed_kmh = 36, start_s = 3 }
+
+[[stations]]
+name = "obu4"
+station_type = 5
+pseudonyms = {}
+mobility = { crossing = [40.208106, -8.4197756], arm_m = 150, start_arm = "south", speed_kmh = 36, start_s = 4.5 }
+
+[[stations]]
+name = "obu5"
+station_type = 5
+pseudonyms = {}
+mobility = { crossing = [40.208106, -8.4197756], arm_m = 150, start_arm = "east", speed_kmh = 36, start_s = -37.5 }
+
+[[stations]]
+name = "obu6"
+station_type = 5
+pseudonyms = {}
+mobility = { crossing = [40.208106, -8.4197756], arm_m = 150, start_arm = "north", speed_kmh = 36, start_s = -36 }
+
+[[stations]]
+name = "obu7"
+station_type = 5
+pseudonyms = {}
+mobility = { crossing = [40.208106, -8.4197756], arm_m = 150, start_arm = "west", speed_kmh = 36, start_s = -34.5 }
+
+[[stations]]
+name = "obu8"
+station_type = 5
+pseudonyms = {}
+mobility = { crossing = [40.208106, -8.4197756], arm_m = 150, start_arm = "south", speed_kmh = 36, start_s = -33 }
+
+[pki]
+# defaults: 8 initial certificates per car, a batch of 8 requested at 2 unused
+validity_hours = 24
+
+[control]
+mobility_rate_hz = 5
+
+[[control.mix_zones]]
+name = "crossing"
+center = [40.208106, -8.4197756]
+radius_m = 40
+
+[control.client]
+mode = "manual"
+
+[eavesdropper]
+link_window = 15.0
+summary_interval = 30
+
+[check]
+expect = ["eavesdropper.decode_errors==0", "eavesdropper.tracks>=12"]
+
+[variants.min2]
+description = "a car that entered changes only once 2 cars are inside the zone"
+set = ["control.mix_zones.crossing.min_vehicles=2"]
+
+[variants.periodic]
+description = "no mix zone: every car changes every 20 s wherever it is, 3-13 s silence"
+set = ["control.mix_zones=[]", 'control.client.mode="periodic"', "control.client.interval=20",
+       "defaults.pseudonyms.silent_min_ms=3000", "defaults.pseudonyms.silent_max_ms=13000",
+       'check.expect=["eavesdropper.decode_errors==0", "eavesdropper.tracks>=8"]']
+
+[variants.no-silence]
+description = "the mix zone without a silent period: the change alone"
+set = ["defaults.pseudonyms.silent_min_ms=0", "defaults.pseudonyms.silent_max_ms=0"]
