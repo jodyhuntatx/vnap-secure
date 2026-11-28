@@ -38,6 +38,12 @@ CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
   difference within the noise keep a dominated policy on the frontier (stage A: periodic-30 with
   3–13 s, 0.57 tracking against the 2-vehicle mix zone's 0.40 at a 0.1 point lower exposure
   share). The pilot's frontier is now the mix zone alone (PRD 10.9.9).
+- **Stage A results** (PRD 10.9.10): all 192 runs. The 2-vehicle mix zone with 3–13 s silence
+  is on the frontier under almost every setting (tracking 0.40 at a conflict exposure share of
+  15.4 %); periodic changes every 10 s with silence track least but leave vehicles stale 80 to
+  85 % of the conflict time; without silence the policies tie at the baseline's exposure.
+  H1 to H3 supported with qualifications, H4 not at the dynamic zone's default settings. Five
+  policies proposed for stage B.
 
 ## 2026-11-27: stage A of the joint experiment; the frontier explained (PRD draft 0.5)
 

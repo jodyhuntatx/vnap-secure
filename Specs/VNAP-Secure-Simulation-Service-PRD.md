@@ -7,7 +7,7 @@ Product requirements: multi-user web service and per-run PKI with butterfly cert
 | Document | Product requirements document (PRD), draft 0.6 |
 | Date | 2026-11-28 (draft 0.1: 2026-10-07; draft 0.2: 2026-11-24; draft 0.3: 2026-11-25; draft 0.4: 2026-11-26; draft 0.5: 2026-11-27) |
 | Owner | Joseph Hunt |
-| Status | Phases 1 to 9 delivered, except the MCP endpoint of phase 9 (see [8. Delivery plan](#8-delivery-plan)). Draft 0.2 adds the station requirements of section 5.10 (STA-1 to STA-4); draft 0.3 merges the overhead measurement design (5.11, section 10), whose phases 1 to 6 are delivered; draft 0.4 makes the conflict exposure share the primary safety measure of the joint experiment (10.9.3); draft 0.5 explains its frontier (10.9.6); draft 0.6 revises the dominance rule and the hard limit after stage A (10.9.6) |
+| Status | Phases 1 to 9 delivered, except the MCP endpoint of phase 9 (see [8. Delivery plan](#8-delivery-plan)). Draft 0.2 adds the station requirements of section 5.10 (STA-1 to STA-4); draft 0.3 merges the overhead measurement design (5.11, section 10), whose phases 1 to 6 are delivered; draft 0.4 makes the conflict exposure share the primary safety measure of the joint experiment (10.9.3); draft 0.5 explains its frontier (10.9.6); draft 0.6 revises the dominance rule and the hard limit after stage A (10.9.6) and reports stage A of phase 7 (10.9.10) |
 | Repositories | vnap-secure (harness, vnapctl, service, docs), vanetza-nap patch set in `patches/vanetza-nap/` (socktap patches), C-ITS-PKI (certificate tooling) |
 | Source | `Specs/VNAP-Secure-Simulation-Service-PRD.md`; the PDF is generated from it (`make docs-pdf`) |
 
@@ -20,7 +20,7 @@ Product requirements: multi-user web service and per-run PKI with butterfly cert
 | 0.3 | 2026-11-25 | the overhead measurement design (`VNAP-Secure-Pseudonym-Change-Overhead-Design.docx`, design draft 0.3) merged as section 10, brought up to date with phases 1, 2 and 4 and with CAM generation by EN 302 637-2; requirements OVH-1 to OVH-6 (5.11); overhead phases in the delivery plan (8) |
 | 0.4 | 2026-11-26 | after the pilot (10.9.9): the primary safety measure of the joint experiment is the conflict exposure share instead of the stale share, with both measures defined (10.9.3); seeds, sensitivity, charts and H4 follow; the open question on it is closed (10.14) |
 | 0.5 | 2026-11-27 | what the frontier of the joint experiment means: the Pareto frontier, dominance, and what it does not decide (10.9.6); the dominance rule stated as implemented |
-| 0.6 | 2026-11-28 | after stage A: the frontier's dominance rule counts a difference within the noise on neither side (10.9.6); the hard limit counts a change made during a silence and silences back to back as one silent time (10.9.6); the pilot's frontier is the mix zone alone (10.9.9) |
+| 0.6 | 2026-11-28 | after stage A: the frontier's dominance rule counts a difference within the noise on neither side (10.9.6); the hard limit counts a change made during a silence and silences back to back as one silent time (10.9.6); the pilot's frontier is the mix zone alone (10.9.9); the results of stage A and the policies proposed for stage B (10.9.10) |
 
 ## 1. Summary
 
@@ -971,6 +971,88 @@ the figures here are with the conflict exposure share, the primary measure since
 - **Raw results:** `~/vnap-sweeps/joint-pilot` on the host (`frontier.txt`, `frontier.json`,
   `frontier-v4-spread.svg`).
 
+#### 10.9.10 Results of stage A (phase 7)
+
+`sim/sweeps/joint-stage-a.toml` on `vnap:r2-p21`: the 15 policies of 10.9.2 and the baseline,
+4 vehicles at 30, 37, 43 and 50 km/h, 5 minutes per run, seeds 301 to 312: 192 runs,
+2026-11-26 to 28. The dynamic mix zone ran at the schema's defaults: a change when 2 vehicles
+(itself included) are within 50 m, at most every 30 s per vehicle. `vnapctl frontier` on the
+sweep (`overhead.json` version 11), mean [95 % interval], * on the frontier:
+
+| Trigger | Silence | Changes per vehicle | Strongest attacker | Tracking success | Chance (guessing) | Conflict exposure share | Stale share |
+|---|---|---|---|---|---|---|---|
+| periodic 30 s | none * | 10 | A0 | 0.76 [0.72, 0.79] | 0.33 | 2.0 [1.7, 2.3] % | 0.0 % |
+| | 3–13 s | 10 | A0 | 0.57 [0.52, 0.62] | 0.23 | 14.8 [10.7, 18.7] % | 22.2 % |
+| | 6–12 s | 10 | A0 | 0.49 [0.46, 0.52] | 0.23 | 16.7 [12.8, 20.5] % | 25.4 % |
+| periodic 10 s | none * | 30 | A0 | 0.77 [0.75, 0.79] | 0.35 | 1.9 [1.6, 2.1] % | 0.0 % |
+| | 3–13 s * | 30 | A0 | 0.29 [0.25, 0.33] | 0.14 | 80.1 [76.1, 84.0] % | 69.7 % |
+| | 6–12 s * | 30 | A0 | 0.23 [0.21, 0.26] | 0.13 | 84.8 [78.8, 89.1] % | 79.1 % |
+| mix zone, 1 vehicle | none | 5.8 | guessing | 0.94 [0.92, 0.96] | 0.94 | 1.7 [1.5, 2.0] % | 0.0 % |
+| | 3–13 s | 5.9 | guessing | 0.63 [0.61, 0.65] | 0.63 | 25.1 [22.1, 28.0] % | 13.8 % |
+| | 6–12 s | 5.8 | guessing | 0.60 [0.58, 0.62] | 0.60 | 27.8 [25.2, 30.5] % | 15.2 % |
+| mix zone, 2 vehicles | none * | 2.7 | A0 | 0.77 [0.73, 0.81] | 0.56 | 1.9 [1.7, 2.2] % | 0.0 % |
+| | **3–13 s** * | 2.8 | guessing | **0.40 [0.39, 0.41]** | 0.40 | **15.4 [12.2, 18.0] %** | 6.2 % |
+| | 6–12 s | 2.5 | guessing | 0.40 [0.40, 0.41] | 0.40 | 17.9 [16.5, 19.3] % | 7.0 % |
+| dynamic mix zone | none * | 5.4 | A0 | 0.76 [0.69, 0.82] | 0.76 | 1.8 [1.6, 2.1] % | 0.0 % |
+| | 3–13 s | 5.3 | guessing | 0.54 [0.49, 0.59] | 0.54 | 28.3 [25.0, 31.6] % | 12.8 % |
+| | 6–12 s | 5.3 | guessing | 0.51 [0.47, 0.55] | 0.51 | 30.9 [27.5, 34.7] % | 14.8 % |
+| baseline | – | 0 | – | – | – | 1.8 [1.5, 2.1] % | 0.0 % |
+
+Every policy is within the hard limit (no unexplained warnings).
+
+- **The frontier** has three parts:
+  - *No silence:* four policies tied with the baseline's exposure (1.8 to 2.0 %) and with each
+    other on tracking (0.76 to 0.77), so none dominates another. Without a silent period a
+    pseudonym change protects little: A0 follows the vehicle across it by position.
+  - *The 2-vehicle mix zone with 3–13 s:* the lowest tracking at a moderate cost, at the
+    guessing level (pairs of vehicles change together, so a guess between the two is right
+    about half the time). Every other policy with silence, except periodic changes every 10 s,
+    is off the frontier.
+  - *Periodic changes every 10 s with silence:* the lowest tracking (0.23 and 0.29), but a
+    silent period of up to 13 s every 10 s leaves the vehicles silent most of the time: stale
+    information in 80 to 85 % of the conflict time, against 15 % for the mix zone.
+- **Sensitivity.** The 2-vehicle mix zone with 3–13 s is on the frontier under every setting of
+  10.9.6 except the guessing attacker alone; the periodic-10 policies with silence under all but
+  A0 alone (and 6–12 s not with the stale share in its place). Off the primary frontier:
+  periodic-30 with 3–13 s is on it against the guessing attacker alone, the mix zone with
+  6–12 s at a stale threshold of 2 s.
+- **Longer silence does not pay.** 6–12 s instead of 3–13 s raises the exposure share for every
+  trigger, and lowers tracking clearly only for periodic changes (0.49 against 0.57, 0.23
+  against 0.29); in the mix zones by 0.03 at most.
+- **Seeds.** 12 per cell is enough: among the frontier policies the largest need is 9. The
+  settled count over all is 16, set by the conflict exposure share of periodic-10 with 6–12 s
+  (sd 0.10); that policy's interval is ± 0.057 instead of ± 0.05.
+- **The host.** The VM was paused for most of the first night (about 18:00 to 13:00 UTC), and
+  one run, the 2-vehicle mix zone with 3–13 s at seed 301, was repeated three times for pauses (4.5 h, 58 s and 320 s) before it ran clean. Two analysis faults came to
+  light and were fixed before these figures (draft 0.6, 10.9.6): silences cut short by the next
+  change made the periodic-10 policies with silence fail the hard limit (1,420 and 1,732
+  unexplained warnings), and the dominance rule kept periodic-30 with 3–13 s on the frontier on
+  a difference within the noise.
+
+Hypotheses (10.9.4), at 4 vehicles with spread speeds:
+
+| Id | Result | Numbers |
+|---|---|---|
+| H1 | supported, with a qualification | with silence, every mix zone brings A0 down to the guessing level, while periodic changes stay well above it (0.57 against 0.23; 0.29 against 0.14). But the guessing level is low only when vehicles change together: 0.40 for the 2-vehicle zone (synchronization ratio 1.0), 0.54 for the dynamic zone (0.6) and 0.63 for the 1-vehicle zone (0.3) |
+| H2 | supported, with a different constant | stale time per change is 6.8 to 7.4 s for 3–13 s (mean silence 8 s) and 7.7 to 8.6 s for 6–12 s (9 s): about the silent period less the 1 s stale threshold, not plus two CAM intervals. No trigger shows an extra delay before the first message |
+| H3 | supported for warnings lost or delayed, not lost alone | lost or delayed: 6.4 % against a stale share of 6.2 % (2-vehicle zone, 3–13 s), 24.9 against 22.3 % (periodic-30), 73 against 70 % (periodic-10). Lost alone: 0.4 to 3.5 % (28 to 35 % at periodic-10), because the 10 copies at 1 s carry a warning over most silences |
+| H4 | not supported, at the default settings | the dynamic mix zone tracks more (0.54 against 0.40) at a higher exposure share (28.3 against 15.4 %) than the fixed 2-vehicle zone, with 3–13 s silence. Its changes are less synchronized (ratio 0.6 against 1.0). It was not tuned (radius, cooldown, vehicle count) |
+| H5 | stage B | |
+
+**Policies for stage B** (at most 5, 10.9.5), proposed:
+
+| Policy | Why |
+|---|---|
+| mix zone, 2 vehicles, 3–13 s | the central result: on the frontier under almost every setting |
+| periodic 10 s, 3–13 s | the most private end of the frontier, and the one most likely to change with density (more vehicles, more changes together) |
+| periodic 30 s, 3–13 s | near the frontier (on it against the guessing attacker alone): the periodic policy at a moderate rate, to compare with the mix zone at 2 and 8 vehicles |
+| mix zone, 2 vehicles, 6–12 s | near the frontier (on it at a stale threshold of 2 s); whether longer silence pays at another density |
+| periodic 30 s, none | the reference without a silent period; the four no-silence policies are tied, and this one is the simplest |
+
+The dynamic mix zone is left out by the rule, though its result rests on untuned settings; a
+tuned dynamic zone is a candidate for a later stage. Raw results: `~/vnap-sweeps/joint-stage-a`
+on the host (`frontier.txt`, `frontier.json`, `frontier-v4-spread.svg`).
+
 ### 10.10 Metrics catalogue
 
 The review of design draft 0.2 suggested a catalogue of metrics in five groups. This section
@@ -1063,6 +1145,7 @@ run; 10.7.1 does so.
 | Guessing attacker | `sim/vnapsim/guessing.py`, replayed on the eavesdropper's frames | links each new pseudonym to a random silent track, 200 seeded times: the run's chance level (`overhead.json` `guessing`) | phase 6 |
 | Joint analysis | `sim/vnapsim/frontier.py` (`vnapctl frontier`) | bootstrap intervals, frontier per condition, sensitivity, charts and the result table; seeds needed | phase 6 |
 | Pilot plan | `sim/sweeps/joint-pilot.toml` | two policies and the baseline, 10 seeds, 4 vehicles at spread speeds, 5 minutes; results in 10.9.9 | phase 6 |
+| Stage A plan | `sim/sweeps/joint-stage-a.toml` | the 15 policies and the baseline, 12 seeds, 4 vehicles at spread speeds, 5 minutes; results in 10.9.10 | phase 7 |
 | 8-vehicle scenario | `sim/scenarios/` | the crossing with 8 vehicles | phase 7, not built |
 | Misbehaving vehicle and detector (optional) | `sim/images/mobility/`, `sim/vnapsim/mbd.py` | false positions for chosen vehicles; plausibility checks on `messages.jsonl` | phase 8, not built |
 
@@ -1076,7 +1159,7 @@ run; 10.7.1 does so.
 | 3 | CPU sampler; baseline and sweep on the two scenarios, on `vnap:r2-p21` | cost-per-change slopes with their spread over seeds | 2026-11-25 (10.4.1) |
 | 5 | metrics, report section, Results tab for the counts and CPU; a test summary in `results/` | the sweep reported in the form of the existing summaries | 2026-11-25 |
 | 6 | joint experiment: guessing attacker, joint analysis, pilot | the seed count per cell is settled | 2026-11-26: 12 seeds (10.9.9) |
-| 7 | joint experiment: stages A and B, analysis, test summary | the frontier per condition and the hypotheses reported, with intervals and sensitivity | |
+| 7 | joint experiment: stages A and B, analysis, test summary | the frontier per condition and the hypotheses reported, with intervals and sensitivity | stage A 2026-11-28 (10.9.10) |
 | 8 (optional) | misbehaving vehicle and detector; stage C: the frontier policies with one misbehaving vehicle | detection rate and time to detection reported with and without changes | |
 
 Phase 4 was moved ahead of phase 3, so that the sweep runs on one image with the counters. The
