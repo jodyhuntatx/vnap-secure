@@ -11,8 +11,9 @@ the same frames ("guess", vnapsim.guessing); the strongest is the one with the h
 - Unit: the run. Means come with 95 % intervals from a bootstrap over the seeds (BOOTSTRAP resamples).
 - Hard limit: a policy that lost or delayed warnings beyond what its silent periods explain
   (denm_unexplained) is reported but left off the frontier.
-- Frontier: a policy is dominated when another is no worse on both primary measures and better on at
-  least one by more than chance: the bootstrap interval of the paired difference over seeds excludes 0.
+- Frontier: a policy is dominated when another is better on at least one primary measure beyond chance
+  and worse on neither beyond chance: beyond chance when the bootstrap interval of the difference, paired
+  by seed, excludes 0. A difference within the noise neither keeps a policy on the frontier nor takes it off.
 - Sensitivity: the frontier again with the conflict exposure share at a TTC threshold of 3 s and 5 s and
   a stale threshold of 0.5 s and 2 s, with the stale share in its place, and with each attacker alone.
 - Seeds: the number of seeds per policy for 95 % intervals of at most +/- HALF_WIDTH (tracking success)
@@ -98,10 +99,11 @@ def frontier(policies, track_key, safety_key):
         for q in eligible:
             if q is p:
                 continue
-            mt = lambda x, k: statistics.mean(v for v in x["per_seed"][k].values() if v is not None)   # noqa: E731
-            no_worse = mt(q, track_key) <= mt(p, track_key) and mt(q, safety_key) <= mt(p, safety_key)
-            if no_worse and (paired_better(q["per_seed"][track_key], p["per_seed"][track_key])
-                             or paired_better(q["per_seed"][safety_key], p["per_seed"][safety_key])):
+            # q dominates p: not worse beyond chance on either measure, better beyond chance on at least one (a
+            # difference within the noise neither protects p nor counts against it)
+            better = [paired_better(q["per_seed"][k], p["per_seed"][k]) for k in (track_key, safety_key)]
+            worse = [paired_better(p["per_seed"][k], q["per_seed"][k]) for k in (track_key, safety_key)]
+            if any(better) and not any(worse):
                 dominated = True
                 break
         if not dominated:
@@ -200,7 +202,8 @@ def format_text(result):
             lines.append(f"  {p['policy'] + mark:<30} {p['runs']:>4} {p['strongest']:>8} {_ci(p['tracking_success']):>22} "
                          f"{_ci(p['by_attacker']['guess']):>22} {_ci(p['safety']['primary'], 100, 1):>22} "
                          f"{_ci(p['safety']['stale share'], 100, 1):>22}  {warn}")
-        lines.append("  * on the frontier (no other policy better on both primary measures beyond chance)")
+        lines.append("  * on the frontier (no other policy better on one primary measure and worse on neither, "
+                     "beyond chance)")
         for name, front in c["frontier"].items():
             lines.append(f"  frontier, {name}: {', '.join(front) or '-'}")
         lines.append("  secondary (mean [95 % interval]):")

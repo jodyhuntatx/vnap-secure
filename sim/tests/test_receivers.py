@@ -69,6 +69,32 @@ class Warnings(unittest.TestCase):
         w = self.run_probe(held, [(T0 + 9.95, "car1")])
         self.assertEqual((w["delayed"], w["in_silence"], w["unexplained"]), (1, 1, 0))
 
+    def warn(self, changes, receptions, trigger, copies=10):
+        history = {"car1": {"changes": [{"t": T0 + t, "silent_ms": ms} for t, ms in changes]}, "rsu": {"changes": []}}
+        cam = [{"t": T0, "rx": "rsu", "m": "cam", "from": 2}]   # the RSU receives
+        return receivers.warnings(probe_records([(T0 + trigger, "car1")], copies=copies), receptions + cam, {},
+                                  self.configured, history, [])
+
+    def test_change_during_the_silence(self):
+        # the second change comes while the first silence (to +18) lasts: silent to +23, past the copies (to +21)
+        w = self.warn([(10, 8000), (15, 8000)], [], 12)
+        self.assertEqual((w["lost"], w["unexplained"]), (1, 0))
+        late = [{"t": T0 + 23.02, "rx": "rsu", "m": "denm", "seq": 1, "hdr": 901, "orig": 901}]
+        w = self.warn([(10, 8000), (15, 8000)], late, 12, copies=12)
+        self.assertEqual((w["delayed"], w["unexplained"]), (1, 0))
+
+    def test_silences_back_to_back(self):
+        # silent to +15.5 and from +16: no copy (sent every second from +11) falls in the gap
+        w = self.warn([(10, 5500), (16, 6000)], [], 11)
+        self.assertEqual((w["lost"], w["unexplained"]), (1, 0))
+        got = [{"t": T0 + 22.02, "rx": "rsu", "m": "denm", "seq": 1, "hdr": 901, "orig": 901}]
+        w = self.warn([(10, 5500), (16, 6000)], got, 11, copies=12)
+        self.assertEqual((w["delayed"], w["unexplained"]), (1, 0))
+        # silent to +13 and from +15: the copy sent at +14 should have come through
+        w = self.warn([(10, 3000), (15, 6000)], [], 11)
+        self.assertEqual((w["lost"], w["unexplained"]), (1, 1))
+        self.assertEqual(w["unexplained_examples"][0]["seq"], 1)
+
     def test_lost_outside_silence_is_unexplained(self):
         w = self.run_probe([{"t": T0, "rx": "rsu", "m": "cam", "from": 2}], [(T0 + 20, "car1")])
         self.assertEqual((w["lost"], w["lost_outside_silence"], w["unexplained"]), (1, 1, 1))

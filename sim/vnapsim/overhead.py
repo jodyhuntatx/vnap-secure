@@ -52,7 +52,7 @@ from . import cpu as cpu_time
 from . import guessing
 from . import receivers
 
-VERSION = 10
+VERSION = 11
 STALE_S = 1.0          # the longest CAM interval of EN 302 637-2
 STALE_SENSITIVITY_S = (0.5, 2.0)   # the stale share again at these thresholds (PRD 10.9.6)
 CONFLICT_SENSITIVITY_RUNS = {   # the conflict exposure share again at: (TTC threshold s, stale threshold s)

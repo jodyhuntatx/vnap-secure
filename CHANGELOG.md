@@ -24,6 +24,21 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-11-28: stage A frontier; dominance rule and hard limit revised (PRD draft 0.6)
+
+- **Hard limit:** in stage A, periodic changes every 10 s with a 3–13 or 6–12 s silent period
+  showed 1,420 and 1,732 unexplained warnings. The next change often came while the vehicle was
+  still silent, which starts a new silent period, and the check counted only the first. Such
+  silences now count as one, and a warning whose every copy (before the one received) went out
+  in a silent period is explained, also across silences back to back with a gap shorter than
+  the repetition interval. Both policies are now within the limit. `overhead.json` version 11,
+  with `warnings.unexplained_examples`.
+- **`vnapctl frontier`:** a policy is dominated when another is better on one primary measure
+  beyond chance and worse on neither beyond chance. Before, "no worse on both" by the means let a
+  difference within the noise keep a dominated policy on the frontier (stage A: periodic-30 with
+  3–13 s, 0.57 tracking against the 2-vehicle mix zone's 0.40 at a 0.1 point lower exposure
+  share). The pilot's frontier is now the mix zone alone (PRD 10.9.9).
+
 ## 2026-11-27: stage A of the joint experiment; the frontier explained (PRD draft 0.5)
 
 - **Stage A plan:** `sim/sweeps/joint-stage-a.toml`, the 15 policies (5 change triggers × 3

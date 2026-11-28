@@ -364,10 +364,14 @@ experiment ([PRD 10.9.6](../../Specs/VNAP-Secure-Simulation-Service-PRD.md#1096-
     silent exactly there, can have a low stale share and a high conflict exposure share.
 - **Intervals:** 95 %, from 2000 bootstrap resamples over the seeds (the run is the unit).
 - **Hard limit:** a policy that lost or delayed warnings beyond what its silent periods explain
-  (`denm_unexplained`, needs a `[probe]`) is shown but left off the frontier.
-- **Frontier:** the policies no other policy beats on both primary measures, where beating means
-  no worse on both and better on one beyond chance (the bootstrap interval of the paired
-  difference over seeds excludes 0). Again with the conflict exposure share at a TTC threshold
+  (`denm_unexplained`, needs a `[probe]`) is shown but left off the frontier. A change made while
+  the vehicle is still silent extends the silence, and a warning whose every copy (before the
+  one received) went out in a silent period is explained, also across silences back to back;
+  `warnings.unexplained_examples` in `overhead.json` lists the first five that are not.
+- **Frontier:** the policies no other policy beats, where beating means better on one primary
+  measure beyond chance and worse on neither beyond chance (beyond chance: the bootstrap
+  interval of the difference, paired by seed, excludes 0). A difference within the noise
+  neither keeps a policy on the frontier nor takes it off. Again with the conflict exposure share at a TTC threshold
   of 3 s and 5 s and a stale threshold of 0.5 s and 2 s, with the stale share in its place, and
   with each attacker alone.
 - **Seeds needed:** per policy, the seeds for 95 % intervals of tracking success within ±0.1

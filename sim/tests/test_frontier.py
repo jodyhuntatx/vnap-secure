@@ -58,6 +58,26 @@ class Frontier(unittest.TestCase):
         self.assertAlmostEqual(by["quiet"]["safety"]["primary"]["mean"], 0.10)
         self.assertIn("off the frontier", text)
 
+    def test_a_tie_within_the_noise_does_not_protect(self):
+        # "nearly": quiet's exposure within the noise (a hair lower on average), tracking far worse: dominated
+        with tempfile.TemporaryDirectory() as d:
+            sweep_dir(d)
+            for i, seed in enumerate(SEEDS):
+                src = os.path.join(d, "v4", "quiet", f"seed-{seed}")
+                out = os.path.join(d, "v4", "nearly", f"seed-{seed}")
+                os.makedirs(out)
+                with open(os.path.join(src, "overhead.json")) as f:
+                    o = json.load(f)
+                o["summary"]["tracking_success"] = 0.5 + (i - 2) * 0.01
+                o["summary"]["guess_tracking_success"] = 0.25
+                o["summary"]["conflict_exposure_share"] += (0.01, -0.01, 0.01, -0.01, -0.0025)[i]
+                with open(os.path.join(out, "overhead.json"), "w") as f:
+                    json.dump(o, f)
+                with open(os.path.join(out, "sweep-run.json"), "w") as f:
+                    json.dump({"group": "v4", "cell": "nearly", "seed": seed}, f)
+            result, _ = frontier.write_analysis(d)
+        self.assertEqual(sorted(result["conditions"][0]["frontier"]["primary"]), ["chatty", "quiet"])
+
     def test_strongest_attacker_and_intervals(self):
         with tempfile.TemporaryDirectory() as d:
             result, _ = frontier.write_analysis(sweep_dir(d))

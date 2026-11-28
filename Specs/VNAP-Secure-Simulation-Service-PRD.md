@@ -4,10 +4,10 @@ Product requirements: multi-user web service and per-run PKI with butterfly cert
 
 | Item | Value |
 |---|---|
-| Document | Product requirements document (PRD), draft 0.5 |
-| Date | 2026-11-27 (draft 0.1: 2026-10-07; draft 0.2: 2026-11-24; draft 0.3: 2026-11-25; draft 0.4: 2026-11-26) |
+| Document | Product requirements document (PRD), draft 0.6 |
+| Date | 2026-11-28 (draft 0.1: 2026-10-07; draft 0.2: 2026-11-24; draft 0.3: 2026-11-25; draft 0.4: 2026-11-26; draft 0.5: 2026-11-27) |
 | Owner | Joseph Hunt |
-| Status | Phases 1 to 9 delivered, except the MCP endpoint of phase 9 (see [8. Delivery plan](#8-delivery-plan)). Draft 0.2 adds the station requirements of section 5.10 (STA-1 to STA-4); draft 0.3 merges the overhead measurement design (5.11, section 10), whose phases 1 to 6 are delivered; draft 0.4 makes the conflict exposure share the primary safety measure of the joint experiment (10.9.3); draft 0.5 explains its frontier (10.9.6) |
+| Status | Phases 1 to 9 delivered, except the MCP endpoint of phase 9 (see [8. Delivery plan](#8-delivery-plan)). Draft 0.2 adds the station requirements of section 5.10 (STA-1 to STA-4); draft 0.3 merges the overhead measurement design (5.11, section 10), whose phases 1 to 6 are delivered; draft 0.4 makes the conflict exposure share the primary safety measure of the joint experiment (10.9.3); draft 0.5 explains its frontier (10.9.6); draft 0.6 revises the dominance rule and the hard limit after stage A (10.9.6) |
 | Repositories | vnap-secure (harness, vnapctl, service, docs), vanetza-nap patch set in `patches/vanetza-nap/` (socktap patches), C-ITS-PKI (certificate tooling) |
 | Source | `Specs/VNAP-Secure-Simulation-Service-PRD.md`; the PDF is generated from it (`make docs-pdf`) |
 
@@ -20,6 +20,7 @@ Product requirements: multi-user web service and per-run PKI with butterfly cert
 | 0.3 | 2026-11-25 | the overhead measurement design (`VNAP-Secure-Pseudonym-Change-Overhead-Design.docx`, design draft 0.3) merged as section 10, brought up to date with phases 1, 2 and 4 and with CAM generation by EN 302 637-2; requirements OVH-1 to OVH-6 (5.11); overhead phases in the delivery plan (8) |
 | 0.4 | 2026-11-26 | after the pilot (10.9.9): the primary safety measure of the joint experiment is the conflict exposure share instead of the stale share, with both measures defined (10.9.3); seeds, sensitivity, charts and H4 follow; the open question on it is closed (10.14) |
 | 0.5 | 2026-11-27 | what the frontier of the joint experiment means: the Pareto frontier, dominance, and what it does not decide (10.9.6); the dominance rule stated as implemented |
+| 0.6 | 2026-11-28 | after stage A: the frontier's dominance rule counts a difference within the noise on neither side (10.9.6); the hard limit counts a change made during a silence and silences back to back as one silent time (10.9.6); the pilot's frontier is the mix zone alone (10.9.9) |
 
 ## 1. Summary
 
@@ -842,16 +843,25 @@ economics and the efficient frontier of investment portfolios (risk against retu
 The frontier removes the poor choices but does not pick among the good ones. Choosing a point on
 it means weighing privacy against exposure, a value judgement, so the result reports the
 frontier and not a single best policy. Two rules differ from the textbook form: a difference
-counts only when it exceeds its confidence interval over seeds, so noise does not move a policy
-off the frontier, and a policy that breaks the hard limit is left out whatever its numbers.
+counts only when it exceeds its confidence interval over seeds, so noise neither takes a policy
+off the frontier nor keeps it on, and a policy that breaks the hard limit is left out whatever
+its numbers.
 
 - **Unit:** the run. Links within a run are not independent, so confidence intervals come from
   resampling runs (bootstrap over seeds), not links.
-- **Frontier:** a policy is dominated if another policy is no worse on both primary measures
-  (by their means) and better on at least one beyond chance: the 95 % bootstrap interval of the
-  difference, paired by seed, lies above 0. The frontier is reported per condition.
+- **Frontier:** a policy is dominated if another policy is better on at least one primary
+  measure beyond chance and worse on neither beyond chance. A difference is beyond chance when
+  the 95 % bootstrap interval of the difference, paired by seed, excludes 0. Until draft 0.6 the
+  rule asked for "no worse on both" by the means, so a difference within the noise could keep a
+  dominated policy on the frontier: in stage A, periodic-30 with 3–13 s silence tracked 0.57
+  against 0.40 for the 2-vehicle mix zone, at an exposure share 0.1 points lower. The frontier
+  is reported per condition.
 - **Hard limit first:** a policy that loses warnings beyond its silent time is reported, but
-  excluded from the frontier.
+  excluded from the frontier. The silent time is the sender's silent periods as its log records
+  them; a change made while the vehicle is still silent (a short change interval with a long
+  silent period) starts a new one, so the two count as one silence. A warning lost or late is
+  explained when every copy sent before it got through went out in a silent period, which also
+  covers silences back to back with a gap shorter than the repetition interval.
 - **Sensitivity:** the frontier is recomputed with the conflict exposure share at a TTC
   threshold of 3 s and 5 s and a staleness threshold of 0.5 s and 2 s, with the stale share in
   its place, and with each attacker. A statement that does not survive these is reported as conditional on the
@@ -912,26 +922,28 @@ the figures here are with the conflict exposure share, the primary measure since
   moves in steps of 0.1). The conflict exposure share (sd 0.05) needs 5 for ± 0.05, the
   strongest attacker alone 3. Stage A is then 16 × 12 = 192 runs (about 18 hours), stage B up
   to 6 × 6 × 12 = 432 (about 40 hours), before runs repeated for host pauses.
-- **Frontier: both policies.** The mix zone tracks less (0.41 against 0.51, beyond chance) at
-  the same conflict exposure share, but is not better on it, so neither dominates the other.
-  The frontier depends on the setting:
+- **Frontier: the mix zone.** It tracks less (0.41 against 0.51, beyond chance) at the same
+  conflict exposure share (the difference is within the noise), so it dominates periodic-30.
+  By the rule before draft 0.6 (no worse on both means) both policies were on the frontier,
+  because the mix zone's mean share was 0.1 points higher. The frontier under each setting:
 
   | Sensitivity | periodic-30 | mixzone-min2 | Frontier |
   |---|---|---|---|
-  | primary (TTC 4 s, stale 1 s) | 20.5 % | 20.6 % | both |
-  | TTC 3 s | 20.0 % | 24.2 % | both |
+  | primary (TTC 4 s, stale 1 s) | 20.5 % | 20.6 % | mix zone |
+  | TTC 3 s | 20.0 % | 24.2 % | mix zone |
   | TTC 5 s | 21.0 % | 18.0 % | mix zone |
-  | stale threshold 0.5 s | 27.0 % | 29.2 % | both |
+  | stale threshold 0.5 s | 27.0 % | 29.2 % | mix zone |
   | stale threshold 2 s | 18.2 % | 14.1 % | mix zone |
   | stale share instead | 22.3 % | 6.3 % | mix zone |
-  | A0 alone (tracking 0.51 / 0.20) | | | both |
+  | A0 alone (tracking 0.51 / 0.20) | | | mix zone |
   | guessing attacker alone (0.23 / 0.41) | | | periodic-30 |
 
   Close to the collision (TTC 3 s) the mix zone leaves vehicles uninformed more often than
-  periodic changes: its silence falls exactly where they meet. With an earlier warning range or
-  a longer tolerance for old information it does better. A statement that the mix zone is the
-  better policy at 4 vehicles is therefore conditional on the TTC threshold and the staleness
-  tolerance, as 10.9.6 requires it to be reported.
+  periodic changes (24.2 against 20.0 %): its silence falls exactly where they meet. With 10
+  seeds the difference is within the noise, so it does not change the frontier, but it is the
+  setting to watch: a statement that the mix zone is the better policy at 4 vehicles holds
+  against the strongest attacker, not against the guessing attacker alone, and is weakest at a
+  short warning range.
 - **The chance level matters.** In the mix zone A0 did worse than guessing: changes come in
   pairs at the crossing, so a guess among the two silent tracks is right about half the time,
   while A0's position links went to the wrong vehicle. The strongest attacker per policy keeps
@@ -946,7 +958,8 @@ the figures here are with the conflict exposure share, the primary measure since
   min between CPU samples), one for a collector crash (`sleep length must be non-negative`,
   fixed). Two host effects showed in runs that completed, and the analysis now leaves them out
   (`overhead.json` version 9; version 10 adds the conflict exposure share at the sensitivity
-  thresholds):
+  thresholds, version 11 the silent time of 10.9.6's hard limit, which leaves the pilot's
+  figures unchanged):
   - a 30 s NVMe stall (mix zone, seed 209) stamped a vehicle's change, its silent period and the
     end of it at the stall's end. The warnings it sent meanwhile looked lost outside a silent
     period (20 unexplained), which would have put the mix zone off the frontier. A silent period
@@ -1101,8 +1114,9 @@ phase 4 run then showed every CAM carrying the full certificate, which led to ST
   days one after another.
 - Whether the host carries 8 vehicles with a PKI, an eavesdropper and the collectors.
 - The TTC threshold for conflict exposure (4 s). Since draft 0.4 the conflict exposure share is
-  the primary safety measure (10.9.3), and the pilot's frontier changed between 3 s and 5 s
-  (10.9.9), so the threshold carries weight; 3 s and 5 s are reported as sensitivity.
+  the primary safety measure (10.9.3). In the pilot the mix zone's share was highest at 3 s
+  and lowest at 5 s (10.9.9), so the threshold carries weight; 3 s and 5 s are reported as
+  sensitivity.
 - The window for the change synchronization ratio: 2 s, or overlapping silent periods only.
 - Whether revocation and misbehaviour detection should get their own design, and whether the
   optional stage C is worth its runs before then.

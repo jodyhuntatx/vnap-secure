@@ -144,20 +144,24 @@ def warnings(probe, receptions, owner, configured, history, outages, start=None)
             leaks += 1
             if len(leak_examples) < 3:
                 leak_examples.append({"seq": r["seq"], "rx": r["rx"], "hdr": r.get("hdr"), "orig": r.get("orig")})
+    silences = {st: _silences(h) for st, h in history.items()}
     rows = []
     for p in triggers:
         t, sender = p["t"], p["station"]
         # the silent period the trigger fell into: from the change line (logged within milliseconds of the
         # routers' lock) to its end; a trigger just before the change goes out under the old identity
         silence_left = before = 0.0   # before: the silence a trigger just ahead of the change line may meet
-        for c in (history.get(sender) or {}).get("changes", []):
-            if c["t"] is None:
-                continue
-            if c["t"] <= t <= c["t"] + c["silent_ms"] / 1000:
-                silence_left = max(silence_left, c["t"] + c["silent_ms"] / 1000 - t)
-            elif c["t"] - SILENCE_SLACK_S <= t < c["t"]:
-                before = max(before, c["t"] + c["silent_ms"] / 1000 - t)
+        for lo, hi in silences.get(sender, []):
+            if lo <= t <= hi:
+                silence_left = max(silence_left, hi - t)
+            elif lo - SILENCE_SLACK_S <= t < lo:
+                before = max(before, hi - t)
         span = (max(sends.get(p["seq"], [t])) - t)   # the time over which copies were sent
+        # the copies sent in a silent period: back-to-back silences can leave gaps shorter than the
+        # repetition interval, with no copy sent in them
+        silent_at = lambda x: any(lo - SILENCE_SLACK_S <= x <= hi + DELAY_TOLERANCE_MS / 1000   # noqa: E731
+                                  for lo, hi in silences.get(sender, []))
+        copies = sorted(sends.get(p["seq"], []))
         outage = any(lo - 1 <= t <= hi + 1 for lo, hi in outages)
         for rx in receivers:
             if rx == sender:
@@ -169,11 +173,14 @@ def warnings(probe, receptions, owner, configured, history, outages, start=None)
             # a trigger just before the change: in the silence only if its first copy did not go out in time
             left = silence_left or (before if got is None or delay >= (repeat or 1.0) * 1000 else 0.0)
             # explained: on time outside a silent period; delayed by about the remaining silence; lost when
-            # the silence outlasted the repetitions
+            # the silence outlasted the repetitions, or every copy (before the one received) went out in a silence
             if got is None:
-                explained = left * 1000 > span * 1000 - DELAY_TOLERANCE_MS
-            else:
-                explained = delay <= left * 1000 + (repeat or 0) * 1000 + DELAY_TOLERANCE_MS
+                explained = (left * 1000 > span * 1000 - DELAY_TOLERANCE_MS
+                             or (bool(copies) and all(map(silent_at, copies))))
+            else:   # the copy received is the last sent by then
+                before_got = [x for x in copies if x <= got][:-1]
+                explained = (delay <= left * 1000 + (repeat or 0) * 1000 + DELAY_TOLERANCE_MS
+                             or (bool(before_got) and all(map(silent_at, before_got))))
             rows.append({"seq": p["seq"], "sender": sender, "receiver": rx, "t": t,
                          "silent_left_ms": round(left * 1000), "delay_ms": delay, "lost": got is None,
                          "explained": explained or outage, "outage": outage, "startup": startup})
@@ -189,12 +196,27 @@ def warnings(probe, receptions, owner, configured, history, outages, start=None)
         "in_silence": len(silent), "lost_in_silence": sum(1 for r in silent if r["lost"]),
         "lost_outside_silence": sum(1 for r in clean if r["lost"] and r["silent_left_ms"] == 0),
         "unexplained": sum(1 for r in clean if not r["explained"]),
+        "unexplained_examples": [r for r in clean if not r["explained"]][:5],
         "id_leaks": leaks, "id_leak_examples": leak_examples,
         "during_outage": sum(1 for r in rows if r["outage"]),
         "during_startup": sum(1 for r in rows if r["startup"] and not r["outage"]),
         "worst": sorted((r for r in clean if r["lost"] or r["delay_ms"] >= (repeat or 1.0) * 1000),
                         key=lambda r: (not r["lost"], -(r["delay_ms"] or 0)))[:20],
     }
+
+
+def _silences(h):
+    """A station's silent periods as [(from, to)], from its change lines: a change made while the vehicle is
+    still silent (a short change interval and a long silent period) starts a new silent period, so the two
+    are one, ending with the later."""
+    out = []
+    for c in sorted((c for c in (h or {}).get("changes", []) if c["t"] is not None), key=lambda c: c["t"]):
+        lo, hi = c["t"], c["t"] + c["silent_ms"] / 1000
+        if out and lo <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], hi))
+        else:
+            out.append((lo, hi))
+    return out
 
 
 def _pct(values, q):
