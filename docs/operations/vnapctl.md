@@ -374,7 +374,10 @@ experiment ([PRD 10.9.6](../../Specs/VNAP-Secure-Simulation-Service-PRD.md#1096-
   (`denm_unexplained`, needs a `[probe]`) is shown but left off the frontier. A change made while
   the vehicle is still silent extends the silence, and a warning whose every copy (before the
   one received) went out in a silent period is explained, also across silences back to back;
-  `warnings.unexplained_examples` in `overhead.json` lists the first five that are not.
+  `warnings.unexplained_examples` in `overhead.json` lists the first five that are not. A
+  warning whose latest expected delivery (the silence left, one repetition interval and 250 ms)
+  falls after its sender or receiver was last heard is left out (`warnings.at_end`), as warnings
+  at start-up are.
 - **Frontier:** on the three primary measures: the policies no other policy beats, where
   beating means better on one measure beyond chance and worse on none beyond chance (beyond
   chance: the bootstrap interval of the difference, paired by seed, excludes 0). A difference

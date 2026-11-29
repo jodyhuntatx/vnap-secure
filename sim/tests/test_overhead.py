@@ -186,6 +186,17 @@ class OverheadTest(unittest.TestCase):
         self.assertEqual([(o["from"], o["to"], o["seen_by"]) for o in r["outages"]], [(5.0, 12.001, ["station log"])])
         self.assertEqual(overhead.analyse(results_dir(silent_ms=2000))["outages"], [])   # a silence logged in time
 
+    def test_changes_close_together_each_take_their_own_silence(self):
+        # after a stall two queued changes 0.1 s apart, each logged with its silent period just before it
+        d = results_dir()
+        with open(os.path.join(d, "car2.log"), "w") as f:
+            f.writelines(f"{stamp(T0 + t)} {text}\n" for t, text in [
+                (-1, "[PSEUDONYM] v3 pool of 8 certificate(s), changed on events only, starting at index 0 (certificate=b1)"),
+                (10.99999, "[IDCHANGE] silent period 3000 ms"), (11, "[PSEUDONYM] changed pool index 0 -> 1 (of 8), certificate=b2"),
+                (11.09999, "[IDCHANGE] silent period 8000 ms"), (11.1, "[PSEUDONYM] changed pool index 1 -> 2 (of 8), certificate=b3")])
+        r = overhead.analyse(d)
+        self.assertEqual([c["silent_ms"] for c in r["changes"] if c["vehicle"] == "car2"], [3000, 8000])
+
     def test_a_change_during_an_outage_is_marked(self):
         r = overhead.analyse(results_dir(outage=(9.6, 13.4)))
         c1 = next(c for c in r["changes"] if c["vehicle"] == "car1")

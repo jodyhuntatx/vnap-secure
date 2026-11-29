@@ -125,6 +125,18 @@ class Warnings(unittest.TestCase):
         w = receivers.warnings(probe_records([(T0 + 3, "car1")]), late, {}, self.configured, self.history, [], start=starts)
         self.assertEqual((w["deliveries"], w["unexplained"]), (1, 1))
 
+    def test_cut_off_by_the_end_of_the_run(self):
+        # triggered at +11 in the silence to +13; the next copy goes out by +14 (repeats every second); the
+        # receiver stopped at +13.5: left out, not unexplained
+        cams = [{"t": T0 + 13.5, "rx": "rsu", "m": "cam", "from": 2}]
+        w = receivers.warnings(probe_records([(T0 + 11, "car1")]), cams, {}, self.configured, self.history, [],
+                               end={None: T0 + 13.5, "rsu": T0 + 13.5})
+        self.assertEqual((w["deliveries"], w["at_end"], w["unexplained"]), (0, 1, 0))
+        # stopped at +14.5: the warning should have come through
+        w = receivers.warnings(probe_records([(T0 + 11, "car1")]), cams, {}, self.configured, self.history, [],
+                               end={None: T0 + 14.5, "rsu": T0 + 14.5})
+        self.assertEqual((w["deliveries"], w["at_end"], w["unexplained"]), (1, 0, 1))
+
     def test_no_probe(self):
         self.assertIsNone(receivers.warnings([], [], {}, {}, {}, []))
 

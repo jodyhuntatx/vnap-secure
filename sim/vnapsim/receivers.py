@@ -114,14 +114,18 @@ def verification(receptions, owner, changes):
     }
 
 
-def warnings(probe, receptions, owner, configured, history, outages, start=None):
+def warnings(probe, receptions, owner, configured, history, outages, start=None, end=None):
     """Per triggered DENM and receiver: delay of the first copy received, or lost; explained by the sender's
     silent period or not. `history`: station -> read_station_log() result (changes with silent_ms);
     `configured`: station -> configured stationId; `outages`: [(from, to)] in Unix time; `start`: the
     first frame recorded, or station -> its first CAM heard (key None: the first frame, for the others).
     DENMs triggered before the sender's or receiver's start + STARTUP_S are left out (during_startup): the probe starts
-    once the stations are up, but they may not yet send or take messages."""
+    once the stations are up, but they may not yet send or take messages. `end`: the last frame recorded,
+    or station -> its last CAM heard, as `start`. DENMs whose latest expected delivery (the trigger plus the
+    silence left, one repetition interval and DELAY_TOLERANCE_MS) falls after the sender's or receiver's end are left out too
+    (at_end): the run stopped before they could go out."""
     starts = start if isinstance(start, dict) else {None: start}
+    ends = end if isinstance(end, dict) else {None: end}
     triggers = [p for p in probe if p.get("event") == "trigger"]
     sends = {}
     for p in probe:
@@ -178,6 +182,8 @@ def warnings(probe, receptions, owner, configured, history, outages, start=None)
             delay = None if got is None else max(0, round((got - t) * 1000))
             # a trigger just before the change: in the silence only if its first copy did not go out in time
             left = silence_left or (before if got is None or delay >= (repeat or 1.0) * 1000 else 0.0)
+            stop = [x for x in (ends.get(sender, ends.get(None)), ends.get(rx, ends.get(None))) if x is not None]
+            at_end = bool(stop) and t + left + (repeat or 0) + DELAY_TOLERANCE_MS / 1000 > min(stop)   # either end stopped first
             # explained: on time outside a silent period; delayed by about the remaining silence; lost when
             # the silence outlasted the repetitions, or every copy (before the one received) went out in a silence
             if got is None:
@@ -189,8 +195,9 @@ def warnings(probe, receptions, owner, configured, history, outages, start=None)
                              or (bool(before_got) and all(map(silent_at, before_got))))
             rows.append({"seq": p["seq"], "sender": sender, "receiver": rx, "t": t,
                          "silent_left_ms": round(left * 1000), "delay_ms": delay, "lost": got is None,
-                         "explained": explained or outage, "outage": outage, "startup": startup})
-    clean = [r for r in rows if not r["outage"] and not r["startup"]]
+                         "explained": explained or outage, "outage": outage, "startup": startup,
+                         "at_end": at_end})
+    clean = [r for r in rows if not r["outage"] and not r["startup"] and not r["at_end"]]
     got = [r["delay_ms"] for r in clean if not r["lost"]]
     on_time = [r for r in clean if not r["lost"] and r["delay_ms"] < ((repeat or 1.0) * 1000)]
     silent = [r for r in clean if r["silent_left_ms"] > 0]
@@ -206,6 +213,7 @@ def warnings(probe, receptions, owner, configured, history, outages, start=None)
         "id_leaks": leaks, "id_leak_examples": leak_examples,
         "during_outage": sum(1 for r in rows if r["outage"]),
         "during_startup": sum(1 for r in rows if r["startup"] and not r["outage"]),
+        "at_end": sum(1 for r in rows if r["at_end"] and not r["startup"] and not r["outage"]),
         "worst": sorted((r for r in clean if r["lost"] or r["delay_ms"] >= (repeat or 1.0) * 1000),
                         key=lambda r: (not r["lost"], -(r["delay_ms"] or 0)))[:20],
     }

@@ -25,6 +25,23 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-11-29: silent periods of changes close together
+
+- **Silent periods:** each change takes the silent period logged nearest to it, not the first
+  within a second before to two after. After a disk stall two queued periodic changes came 0.1 s
+  apart, the second got the first one's silence, and warnings it held back counted as 36
+  unexplained against `periodic-10` with 3–13 s in the second stage A. `overhead.json` version
+  15; 8 of 14,730 changes in the 55 finished runs were affected, all in that run (PRD 10.9.11).
+
+## 2026-11-28: warnings cut off by the end of a run
+
+- **Hard limit:** a warning whose latest expected delivery (the sender's silence left, one
+  repetition interval and 250 ms) falls after its sender or receiver was last heard is left out,
+  as start-up warnings are (`warnings.at_end`). In the second stage A a warning triggered 5.2 s
+  before the end of a silent run had its next copy sent just after the receivers stopped, and
+  counted 12 unexplained losses against `mixzone-min2` with 3–13 s. `overhead.json` version 14;
+  the 20 finished runs re-analysed, none with unexplained warnings (PRD 10.9.6, 10.9.11).
+
 ## 2026-11-28: conflicts without oncoming passes; stage A redesigned (PRD draft 0.8)
 
 - **`vnap:r2-p22`:** on `r2-p21` about 0.4 % of changes sent the first CAM after the silent period

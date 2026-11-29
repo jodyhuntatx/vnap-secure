@@ -52,7 +52,7 @@ from . import cpu as cpu_time
 from . import guessing
 from . import receivers
 
-VERSION = 13
+VERSION = 15
 CONFLICT_WARMUP_S = 30.0   # conflicts in the first 30 s of the recording are left out (stations starting; PRD 10.9.6)
 STALE_S = 1.0          # the longest CAM interval of EN 302 637-2
 STALE_SENSITIVITY_S = (0.5, 2.0)   # the stale share again at these thresholds (PRD 10.9.6)
@@ -71,6 +71,15 @@ LOG_STALL_S = 5.0      # ... right after the station's log was quiet this long (
 KEY_BYTES = 32         # ECDSA P-256 private key, stored with each authorization ticket
 EARTH_RADIUS = 6371008.8
 
+
+
+def _last_heard(receptions):
+    """Station -> the last message it received (key None: the last of all): when it stopped, for the warnings."""
+    ends = {}
+    for r in receptions or []:
+        if r.get("rx") is not None and r["t"] > ends.get(r["rx"], float("-inf")):
+            ends[r["rx"]] = r["t"]
+    return ends | {None: max(ends.values())} if ends else None
 
 def log_time(line):
     """Docker's --timestamps prefix (RFC 3339, nanoseconds) as a Unix time, or None."""
@@ -331,11 +340,12 @@ def analyse(results_dir):
     t_first = min([f[0] for f in frames or []], default=None)   # the recording, for stale time and delivery
     rel = lambda t: r3(t - t0) if t is not None and t0 is not None else None   # noqa: E731
 
-    # the silent period of each change: the station logs it right before or after the change line
+    # the silent period of each change: the station logs it right before or after the change line; the
+    # nearest such line, as changes held up by a disk stall can follow each other within milliseconds
     for hist in history.values():
         for c in hist["changes"]:
-            c["silent_ms"] = next((s["ms"] for s in hist["silent"] if c["t"] is not None and s["t"] is not None
-                                   and -1.0 <= s["t"] - c["t"] < 2.0), 0)
+            near = [s for s in hist["silent"] if c["t"] is not None and s["t"] is not None and -1.0 <= s["t"] - c["t"] < 2.0]
+            c["silent_ms"] = min(near, key=lambda s: abs(s["t"] - c["t"]))["ms"] if near else 0
     silent_windows = {name: [(c["t"], c["t"] + c["silent_ms"] / 1000 + 2 * STALE_S) for c in hist["changes"] if c["t"]]
                       for name, hist in history.items()}
     outages = find_outages(frames or [], owner, silent_windows, ticks, lagged_logs(history))
@@ -512,7 +522,8 @@ def analyse(results_dir):
     verification = receivers.verification(receptions, id_owner, id_changes) if receptions is not None else None
     configured = {st["name"]: st.get("station_id") for st in status.get("stations", [])}
     warnings = receivers.warnings(probe, receptions or [], id_owner, configured, history, outage_times,
-                                  start={name: v[0][0] for name, v in by_vehicle.items() if v} | {None: t_first}) if probe else None
+                                  start={name: v[0][0] for name, v in by_vehicle.items() if v} | {None: t_first},
+                                  end=_last_heard(receptions)) if probe else None
     vehicle_of = {sid: n for n, sid in station_id.items()}
     conflicts = receivers.conflicts(tracks, by_vehicle, vehicle_of, STALE_S, outage_times, extend, road=road,
                                     warmup_s=CONFLICT_WARMUP_S) if tracks and frames else None

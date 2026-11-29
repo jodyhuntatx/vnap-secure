@@ -898,7 +898,10 @@ its numbers.
   them; a change made while the vehicle is still silent (a short change interval with a long
   silent period) starts a new one, so the two count as one silence. A warning lost or late is
   explained when every copy sent before it got through went out in a silent period, which also
-  covers silences back to back with a gap shorter than the repetition interval.
+  covers silences back to back with a gap shorter than the repetition interval. A warning whose
+  latest expected delivery (the silence left, one repetition interval and 250 ms) falls after its
+  sender or receiver was last heard is left out, as at start-up: the run ended before it could go
+  out.
 - **Enough encounters:** the conflict exposure share takes part in a condition's frontier only
   if every cell of the condition has at least 200 encounters (10.6.4) after the first 30 s;
   otherwise the frontier is on tracking success and stale share, and the share is reported with
@@ -1177,7 +1180,8 @@ the frontier at 12 only (the encounter minimum).
   better beyond chance on one and worse beyond chance on none.
 - **Encounter minimum:** 200 per cell after the first 30 s, or the share leaves the frontier of
   the condition (10.9.6).
-- **Hard limit:** unchanged (10.9.6).
+- **Hard limit:** unchanged (10.9.6), but for warnings cut off by the end of a run and the
+  silent periods of changes close together (amended 2026-11-28 and 29, below).
 - **Precision:** after 12 seeds, if a frontier policy's 95 % interval is wider than ± 0.1 on
   tracking success, ± 0.05 on the conflict exposure share or ± 0.02 on the stale share, 6
   seeds are added to every cell, once (18 in all), and the frontier is reported at 18 seeds,
@@ -1220,6 +1224,25 @@ a negative `start_s` up to one lap drawn from the mobility seed, again until no 
 mobility seed in [0, interval), the same for every vehicle); lanes, turn arcs and turn speeds;
 conflicts from footprints, the 30 s warm-up and encounters (`overhead.json` version 13);
 `crossing-12`.
+
+**Amendment (2026-11-28, after 20 of the 192 runs, before any frontier).** One run
+(`mixzone-min2`, 3–13 s, seed 501) had 12 unexplained warnings, which would have put the policy
+over the hard limit. Its sender was silent when the warning was triggered, 5.2 s before the
+end; the silence ended about 0.8 s before the receivers' last reception, and the next copy (they
+repeat every second) went out just after it. The run ended first, so the warning was counted
+lost at every receiver. From `overhead.json` version 14 such warnings are left out, as start-up
+ones are (10.9.6, `warnings.at_end`). Re-analysed, the 20 runs have no unexplained warnings;
+0 to 1.6 % of a run's (warning, receiver) pairs are left out at the end, and no other measure
+changes. The runs themselves are unchanged; `vnapctl frontier` re-analyses older files.
+
+**Second amendment (2026-11-29, after 55 runs, before any frontier).** A disk stall held up two
+periodic changes, which then followed each other within 0.1 s (`periodic-10`, 3–13 s, seed 503).
+The analysis took a change's silent period from the first silent-period line within a second
+before to two after it, so the second change got the first one's silence (obu7: 3.7 s, not
+8.2 s), and warnings held back by the longer silence counted as 36 unexplained. From
+`overhead.json` version 15 each change takes the nearest such line (the station logs it within
+microseconds of the change). 8 of 14,730 changes were affected, all in that run; re-analysed,
+it has no unexplained warnings, and no other run or measure changes.
 
 ### 10.10 Metrics catalogue
 
