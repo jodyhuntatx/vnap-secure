@@ -2,8 +2,8 @@
 write into a results directory, and the analyses made from it.
 
   <container>.log          every container's log (docker logs --timestamps)
-  eavesdropper-logs.tar    the eavesdropper's /logs: messages.jsonl (every frame), events.jsonl, tracks.json
-  collector-logs.tar       the collector's /logs: receptions.jsonl (what each station received, with its
+  eavesdropper-logs.tar    (gzip) the eavesdropper's /logs: messages.jsonl (every frame), events.jsonl, tracks.json
+  collector-logs.tar       (gzip) the collector's /logs: receptions.jsonl (what each station received, with its
                            security report), probe.jsonl (the warning probe's DENMs)
   positions.jsonl          the vehicles' true positions (the mobility client's recorder)
   pki-issued.jsonl         the run's PKI issue log (digests only, never keys)
@@ -16,6 +16,7 @@ The analyses read only the directory, so they can be made again on stored runs (
 `vnapctl collect --analyse`). A failing analysis writes <name>-error.txt and never loses the raw files.
 """
 
+import gzip
 import json
 import os
 import shutil
@@ -35,6 +36,16 @@ from .status import Simulation, build_status
 METRICS_VERSION = 5
 
 
+
+def _tar_logs(container, path):
+    """A container's /logs as a gzip-compressed tar at `path` (the name stays .tar: tarfile reads either; about a
+    tenth of the size, 6 MB a 10-minute 12-vehicle run, not 60)."""
+    with open(path, "wb") as f, gzip.GzipFile(fileobj=f, mode="wb", compresslevel=1) as z:
+        proc = subprocess.Popen(["docker", "exec", container, "tar", "-C", "/", "-cf", "-", "logs"],
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        shutil.copyfileobj(proc.stdout, z)
+        proc.wait()
+
 def collect(sim, out):
     """Write the raw results of the running simulation `sim` into `out`; returns its status."""
     os.makedirs(out, mode=0o700, exist_ok=True)
@@ -45,13 +56,9 @@ def collect(sim, out):
             f.write(docker("logs", "--timestamps", name, check=False))
     for info in sim.observers:
         # /logs is a tmpfs, which docker cp cannot read: tar it from inside (the same layout, logs/...)
-        with open(os.path.join(out, "eavesdropper-logs.tar"), "wb") as f:
-            subprocess.run(["docker", "exec", Simulation.name(info), "tar", "-C", "/", "-cf", "-", "logs"],
-                           stdout=f, stderr=subprocess.DEVNULL)
+        _tar_logs(Simulation.name(info), os.path.join(out, "eavesdropper-logs.tar"))
     if sim.collector:
-        with open(os.path.join(out, "collector-logs.tar"), "wb") as f:
-            subprocess.run(["docker", "exec", Simulation.name(sim.collector), "tar", "-C", "/", "-cf", "-", "logs"],
-                           stdout=f, stderr=subprocess.DEVNULL)
+        _tar_logs(Simulation.name(sim.collector), os.path.join(out, "collector-logs.tar"))
     if sim.mobility:
         positions = docker("exec", Simulation.name(sim.mobility), "cat", "/logs/positions.jsonl", check=False)
         if positions:

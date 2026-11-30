@@ -25,6 +25,14 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-11-30: log archives compressed
+
+- **Disk:** a 10-minute 12-vehicle run kept 63 MB, mostly `collector-logs.tar` and
+  `eavesdropper-logs.tar`; the second stage A filled the disk after 143 runs and the other 49
+  could not start (`vnapctl` refuses below 0.5 GB free). `vnapctl` now writes both archives
+  gzip-compressed under the same names (about a tenth: 9.6 MB a run); `tarfile` reads either. The
+  143 finished runs were compressed in place, their analysis unchanged.
+
 ## 2026-11-29: silent periods of changes close together
 
 - **Silent periods:** each change takes the silent period logged nearest to it, not the first

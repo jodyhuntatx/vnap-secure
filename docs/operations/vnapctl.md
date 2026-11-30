@@ -254,6 +254,9 @@ the same files; run it before `down`, which removes the containers and their log
 | `overhead.json` | privacy and cost of every pseudonym change ([web UI](web-ui.md#privacy-and-cost-of-the-pseudonym-changes)) |
 | `metrics.json` | the `check` metrics over the whole run, from the saved logs |
 
+The two `.tar` files are gzip-compressed (runs before 2026-11-30 may be plain tar); `tar -xzf` or
+Python's `tarfile` reads them.
+
 `metrics.json` has the station and global metrics of [checks](#checks) computed over the whole
 run instead of a check window. It adds:
 - `<station>.cam.tx`: CAMs as the reference receiver heard them;
