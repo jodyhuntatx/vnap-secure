@@ -25,6 +25,15 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-12-01: stage A of the joint experiment, results
+
+- **Test summary:** [results/joint-stage-a-2026-12-01.docx](results/joint-stage-a-2026-12-01.docx),
+  generated from the second stage A (192 runs, 12 vehicles) by
+  `scripts/results/joint-stage-a-2026-12-01.py`. Seven policies are on the frontier; the
+  2-vehicle mix zone with silence tracks at the guessing level at the lowest stale share but
+  goes silent where the vehicles meet. PRD draft 0.9 reports it with the hypotheses and the
+  policies proposed for stage B (10.9.11).
+
 ## 2026-12-01: pseudonym client event counter
 
 - **Lost events:** the client numbers its events from a counter file, and in periodic mode it
