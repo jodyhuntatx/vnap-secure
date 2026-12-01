@@ -1,0 +1,167 @@
+# Stage B of the joint experiment (PRD 10.9.5, 10.9.11): the 5 policies chosen 2026-12-01 from the
+# second stage A and the baseline, under all 6 conditions of vehicles (4, 8, 12) and speeds (all
+# 36 km/h, the scenarios' speed; spread from 30 to 50 km/h), 12 seeds, 10 minutes per run:
+# 6 x 6 x 12 = 432 runs, about 80 hours one after another. Settings held fixed are those of the
+# second stage A (joint-stage-a2.toml), so its 12-vehicle spread condition is repeated here on new
+# seeds (701 to 712) and the two compare.
+# The policies (PRD 10.9.11): periodic every 30 s without silence (the reference) and with 3-13 s;
+# the 2-vehicle mix zone with 3-13 s and with 6-12 s; the dynamic mix zone with 6-12 s. Each group
+# lists them in `cells`, so only these 5 of the 9 trigger x silence combinations run.
+# At 4 and 8 vehicles the conflict exposure share falls below the encounter minimum, so those
+# frontiers are on tracking success and stale share, with the share reported (10.9.11).
+#   ../vnapctl sweep <dir> --plan sweeps/joint-stage-b.toml   (resumes where it stopped)
+#   ../vnapctl frontier <dir>
+description = "joint experiment stage B: 5 policies and the baseline at 4, 8 and 12 vehicles, equal and spread speeds, 10 min"
+duration_s = 600
+seeds = [701, 702, 703, 704, 705, 706, 707, 708, 709, 710, 711, 712]
+# held fixed (10.9.2, as in the second stage A): vnap:r2-p22, random turns, refill from the run's PKI, the
+# warning probe; random start phases and a random phase for periodic changes, both from the seed
+set = ["image=vnap:r2-p22",
+       "probe.interval_s=10.0",
+       'control.start_phase="random"',
+       'control.client.phase="random"',
+       'check.expect=["eavesdropper.decode_errors==0"]']
+
+[[group]]
+# 4 vehicles, all at 36 km/h
+name = "v4-equal"
+scenario = "crossing"
+baseline = ["control.mix_zones=[]"]
+set = ["stations.obu1.mobility.speed_kmh=36", "stations.obu2.mobility.speed_kmh=36",
+       "stations.obu3.mobility.speed_kmh=36", "stations.obu4.mobility.speed_kmh=36"]
+cells = ["trigger-periodic-30_silence-none", "trigger-periodic-30_silence-3-13",
+         "trigger-mixzone-min2_silence-3-13", "trigger-mixzone-min2_silence-6-12",
+         "trigger-dynamic_silence-6-12"]
+
+[group.factors.trigger]
+"periodic-30" = ["control.mix_zones=[]", 'control.client.mode="periodic"', "control.client.interval=30"]
+"mixzone-min2" = ["control.mix_zones.crossing.min_vehicles=2"]
+"dynamic" = ["control.mix_zones=[]", "control.dynamic_mix_zone.min_vehicles=2",
+             "control.dynamic_mix_zone.radius_m=50", "control.dynamic_mix_zone.cooldown_s=30"]
+
+[group.factors.silence]
+none = ["defaults.pseudonyms.silent_min_ms=0", "defaults.pseudonyms.silent_max_ms=0"]
+"3-13" = ["defaults.pseudonyms.silent_min_ms=3000", "defaults.pseudonyms.silent_max_ms=13000"]
+"6-12" = ["defaults.pseudonyms.silent_min_ms=6000", "defaults.pseudonyms.silent_max_ms=12000"]
+
+[[group]]
+# 4 vehicles, spread speeds, 30 to 50 km/h
+name = "v4-spread"
+scenario = "crossing"
+baseline = ["control.mix_zones=[]"]
+set = ["stations.obu1.mobility.speed_kmh=30", "stations.obu2.mobility.speed_kmh=37",
+       "stations.obu3.mobility.speed_kmh=43", "stations.obu4.mobility.speed_kmh=50"]
+cells = ["trigger-periodic-30_silence-none", "trigger-periodic-30_silence-3-13",
+         "trigger-mixzone-min2_silence-3-13", "trigger-mixzone-min2_silence-6-12",
+         "trigger-dynamic_silence-6-12"]
+
+[group.factors.trigger]
+"periodic-30" = ["control.mix_zones=[]", 'control.client.mode="periodic"', "control.client.interval=30"]
+"mixzone-min2" = ["control.mix_zones.crossing.min_vehicles=2"]
+"dynamic" = ["control.mix_zones=[]", "control.dynamic_mix_zone.min_vehicles=2",
+             "control.dynamic_mix_zone.radius_m=50", "control.dynamic_mix_zone.cooldown_s=30"]
+
+[group.factors.silence]
+none = ["defaults.pseudonyms.silent_min_ms=0", "defaults.pseudonyms.silent_max_ms=0"]
+"3-13" = ["defaults.pseudonyms.silent_min_ms=3000", "defaults.pseudonyms.silent_max_ms=13000"]
+"6-12" = ["defaults.pseudonyms.silent_min_ms=6000", "defaults.pseudonyms.silent_max_ms=12000"]
+
+[[group]]
+# 8 vehicles, all at 36 km/h
+name = "v8-equal"
+scenario = "crossing-8"
+baseline = ["control.mix_zones=[]"]
+set = ["stations.obu1.mobility.speed_kmh=36", "stations.obu2.mobility.speed_kmh=36",
+       "stations.obu3.mobility.speed_kmh=36", "stations.obu4.mobility.speed_kmh=36",
+       "stations.obu5.mobility.speed_kmh=36", "stations.obu6.mobility.speed_kmh=36",
+       "stations.obu7.mobility.speed_kmh=36", "stations.obu8.mobility.speed_kmh=36"]
+cells = ["trigger-periodic-30_silence-none", "trigger-periodic-30_silence-3-13",
+         "trigger-mixzone-min2_silence-3-13", "trigger-mixzone-min2_silence-6-12",
+         "trigger-dynamic_silence-6-12"]
+
+[group.factors.trigger]
+"periodic-30" = ["control.mix_zones=[]", 'control.client.mode="periodic"', "control.client.interval=30"]
+"mixzone-min2" = ["control.mix_zones.crossing.min_vehicles=2"]
+"dynamic" = ["control.mix_zones=[]", "control.dynamic_mix_zone.min_vehicles=2",
+             "control.dynamic_mix_zone.radius_m=50", "control.dynamic_mix_zone.cooldown_s=30"]
+
+[group.factors.silence]
+none = ["defaults.pseudonyms.silent_min_ms=0", "defaults.pseudonyms.silent_max_ms=0"]
+"3-13" = ["defaults.pseudonyms.silent_min_ms=3000", "defaults.pseudonyms.silent_max_ms=13000"]
+"6-12" = ["defaults.pseudonyms.silent_min_ms=6000", "defaults.pseudonyms.silent_max_ms=12000"]
+
+[[group]]
+# 8 vehicles, spread speeds, 30 to 50 km/h
+name = "v8-spread"
+scenario = "crossing-8"
+baseline = ["control.mix_zones=[]"]
+set = ["stations.obu1.mobility.speed_kmh=30", "stations.obu2.mobility.speed_kmh=33",
+       "stations.obu3.mobility.speed_kmh=36", "stations.obu4.mobility.speed_kmh=39",
+       "stations.obu5.mobility.speed_kmh=41", "stations.obu6.mobility.speed_kmh=44",
+       "stations.obu7.mobility.speed_kmh=47", "stations.obu8.mobility.speed_kmh=50"]
+cells = ["trigger-periodic-30_silence-none", "trigger-periodic-30_silence-3-13",
+         "trigger-mixzone-min2_silence-3-13", "trigger-mixzone-min2_silence-6-12",
+         "trigger-dynamic_silence-6-12"]
+
+[group.factors.trigger]
+"periodic-30" = ["control.mix_zones=[]", 'control.client.mode="periodic"', "control.client.interval=30"]
+"mixzone-min2" = ["control.mix_zones.crossing.min_vehicles=2"]
+"dynamic" = ["control.mix_zones=[]", "control.dynamic_mix_zone.min_vehicles=2",
+             "control.dynamic_mix_zone.radius_m=50", "control.dynamic_mix_zone.cooldown_s=30"]
+
+[group.factors.silence]
+none = ["defaults.pseudonyms.silent_min_ms=0", "defaults.pseudonyms.silent_max_ms=0"]
+"3-13" = ["defaults.pseudonyms.silent_min_ms=3000", "defaults.pseudonyms.silent_max_ms=13000"]
+"6-12" = ["defaults.pseudonyms.silent_min_ms=6000", "defaults.pseudonyms.silent_max_ms=12000"]
+
+[[group]]
+# 12 vehicles, all at 36 km/h
+name = "v12-equal"
+scenario = "crossing-12"
+baseline = ["control.mix_zones=[]"]
+set = ["stations.obu1.mobility.speed_kmh=36", "stations.obu2.mobility.speed_kmh=36",
+       "stations.obu3.mobility.speed_kmh=36", "stations.obu4.mobility.speed_kmh=36",
+       "stations.obu5.mobility.speed_kmh=36", "stations.obu6.mobility.speed_kmh=36",
+       "stations.obu7.mobility.speed_kmh=36", "stations.obu8.mobility.speed_kmh=36",
+       "stations.obu9.mobility.speed_kmh=36", "stations.obu10.mobility.speed_kmh=36",
+       "stations.obu11.mobility.speed_kmh=36", "stations.obu12.mobility.speed_kmh=36"]
+cells = ["trigger-periodic-30_silence-none", "trigger-periodic-30_silence-3-13",
+         "trigger-mixzone-min2_silence-3-13", "trigger-mixzone-min2_silence-6-12",
+         "trigger-dynamic_silence-6-12"]
+
+[group.factors.trigger]
+"periodic-30" = ["control.mix_zones=[]", 'control.client.mode="periodic"', "control.client.interval=30"]
+"mixzone-min2" = ["control.mix_zones.crossing.min_vehicles=2"]
+"dynamic" = ["control.mix_zones=[]", "control.dynamic_mix_zone.min_vehicles=2",
+             "control.dynamic_mix_zone.radius_m=50", "control.dynamic_mix_zone.cooldown_s=30"]
+
+[group.factors.silence]
+none = ["defaults.pseudonyms.silent_min_ms=0", "defaults.pseudonyms.silent_max_ms=0"]
+"3-13" = ["defaults.pseudonyms.silent_min_ms=3000", "defaults.pseudonyms.silent_max_ms=13000"]
+"6-12" = ["defaults.pseudonyms.silent_min_ms=6000", "defaults.pseudonyms.silent_max_ms=12000"]
+
+[[group]]
+# 12 vehicles, spread speeds, 30 to 50 km/h
+name = "v12-spread"
+scenario = "crossing-12"
+baseline = ["control.mix_zones=[]"]
+set = ["stations.obu1.mobility.speed_kmh=30", "stations.obu2.mobility.speed_kmh=32",
+       "stations.obu3.mobility.speed_kmh=34", "stations.obu4.mobility.speed_kmh=35",
+       "stations.obu5.mobility.speed_kmh=37", "stations.obu6.mobility.speed_kmh=39",
+       "stations.obu7.mobility.speed_kmh=41", "stations.obu8.mobility.speed_kmh=43",
+       "stations.obu9.mobility.speed_kmh=45", "stations.obu10.mobility.speed_kmh=46",
+       "stations.obu11.mobility.speed_kmh=48", "stations.obu12.mobility.speed_kmh=50"]
+cells = ["trigger-periodic-30_silence-none", "trigger-periodic-30_silence-3-13",
+         "trigger-mixzone-min2_silence-3-13", "trigger-mixzone-min2_silence-6-12",
+         "trigger-dynamic_silence-6-12"]
+
+[group.factors.trigger]
+"periodic-30" = ["control.mix_zones=[]", 'control.client.mode="periodic"', "control.client.interval=30"]
+"mixzone-min2" = ["control.mix_zones.crossing.min_vehicles=2"]
+"dynamic" = ["control.mix_zones=[]", "control.dynamic_mix_zone.min_vehicles=2",
+             "control.dynamic_mix_zone.radius_m=50", "control.dynamic_mix_zone.cooldown_s=30"]
+
+[group.factors.silence]
+none = ["defaults.pseudonyms.silent_min_ms=0", "defaults.pseudonyms.silent_max_ms=0"]
+"3-13" = ["defaults.pseudonyms.silent_min_ms=3000", "defaults.pseudonyms.silent_max_ms=13000"]
+"6-12" = ["defaults.pseudonyms.silent_min_ms=6000", "defaults.pseudonyms.silent_max_ms=12000"]

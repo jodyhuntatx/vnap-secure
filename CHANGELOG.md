@@ -25,6 +25,14 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-12-01: stage B plan
+
+- **Plan:** `sim/sweeps/joint-stage-b.toml`, the 5 stage B policies and the baseline at 4, 8
+  and 12 vehicles, each with equal (36 km/h) and spread (30 to 50 km/h) speeds, 12 new seeds
+  (701 to 712), 10 minutes: 432 runs, about 80 hours (PRD 10.9.11).
+- **Sweep plans:** a group's `cells` runs only the factor cells it names, not every
+  combination; a name no combination gives is an error.
+
 ## 2026-12-01: stage B policies chosen for practical use
 
 - **Stage B:** 5 policies on or near the frontier of the second stage A. Policies stale more

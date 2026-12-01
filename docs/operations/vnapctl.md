@@ -318,7 +318,9 @@ design ([PRD](../../Specs/VNAP-Secure-Simulation-Service-PRD.md#104-method), 10.
   levels, each level a list of overrides) and optionally `rate_factor`, the factor that sets the
   change rate, and `fit_exclude`, cells shown in the table but left out of the slopes (marked
   `*`), for example where a silent period about as long as the change interval keeps the vehicles
-  silent nearly all the time. `sim/sweeps/overhead.toml` is the plan of the design: periodic changes every 60,
+  silent nearly all the time, and `cells`, the only factor cells to run when not every
+  combination is wanted (a name that no combination gives is an error; the baseline always runs).
+  `sim/sweeps/overhead.toml` is the plan of the design: periodic changes every 60,
   30, 10 and 5 s, each with no silent period, 3 to 13 s and 6 to 12 s, and the mix zone with the
   same three silent periods; 3 seeds of 3 minutes, 51 runs, about 3.6 hours.
 - **Runs:** `DIR/<group>/<cell>/seed-<seed>/`, each a results directory as `collect` writes it,

@@ -90,6 +90,20 @@ class Sweep(unittest.TestCase):
                                      "defaults.pseudonyms.silent_max_ms=0", "control.mobility_seed=1"])
         self.assertEqual(sweep.run_dir("/x", r), "/x/periodic/interval-30_silence-none/seed-1")
 
+    def test_cells(self):
+        # a group's cells list keeps those factor cells and the baseline; a name no combination gives is an error
+        with tempfile.TemporaryDirectory() as d:
+            plan = self.plan(d)
+            plan["group"][0]["cells"] = ["interval-30_silence-long", "interval-10_silence-none"]
+            self.assertEqual([r["cell"] for r in sweep.runs(plan) if r["seed"] == 1],
+                             ["baseline", "interval-30_silence-long", "interval-10_silence-none"])
+            path = os.path.join(d, "plan.toml")
+            with open(path, "w") as f:
+                f.write(PLAN.replace('rate_factor = "interval"\n', 'rate_factor = "interval"\n'
+                                     'cells = ["interval-30_silence-none", "interval-60_silence-none"]\n'))
+            with self.assertRaisesRegex(sweep.PlanError, "interval-60_silence-none"):
+                sweep.load_plan(path)
+
     def test_slopes(self):
         # vehicle CPU = 50 ms/s + 4 ms per change; with silence also 0.1 s stale per change
         with tempfile.TemporaryDirectory() as d:

@@ -17,6 +17,7 @@ A plan (TOML) names the runs:
   baseline = ['control.client.mode="manual"']    # the run without pseudonym changes, one per seed
   rate_factor = "interval"                        # the factor that sets the change rate (optional)
   fit_exclude = ["interval-5_silence-6-12"]       # cells in the table but not in the slopes (optional)
+  cells = ["interval-60_silence-none"]            # run only these factor cells, not every combination (optional)
   [group.factors.interval]                        # a cell per combination of factor levels
   "60" = ["control.client.interval=60"]
   "10" = ["control.client.interval=10"]
@@ -85,6 +86,12 @@ def load_plan(path):
         for key in ("name", "scenario"):
             if key not in g:
                 raise PlanError(f"{path}: a [[group]] without '{key}'")
+    for g in plan["group"]:
+        names = {"_".join(f"{f}-{lv}" for f, lv in zip(g.get("factors") or {}, combo))
+                 for combo in itertools.product(*(g.get("factors") or {}).values())}
+        unknown = [c for c in g.get("cells") or [] if c not in names]
+        if unknown:
+            raise PlanError(f"{path}: group '{g['name']}' lists cells no factor combination gives: {', '.join(unknown)}")
     return plan
 
 
@@ -96,8 +103,9 @@ def runs(plan):
         cells = [("baseline", None, list(g.get("baseline") or []))] if "baseline" in g else []
         for combo in itertools.product(*[list(levels.items()) for levels in factors.values()]):
             levels = {f: lv for f, (lv, _) in zip(factors, combo)}
-            cells.append(("_".join(f"{f}-{lv}" for f, lv in levels.items()), levels,
-                          [s for _, sets in combo for s in sets]))
+            name = "_".join(f"{f}-{lv}" for f, lv in levels.items())
+            if "cells" not in g or name in g["cells"]:
+                cells.append((name, levels, [s for _, sets in combo for s in sets]))
         for seed in plan["seeds"]:
             for cell, levels, sets in cells:
                 out.append({"group": g["name"], "scenario": g["scenario"], "cell": cell, "levels": levels, "seed": seed,

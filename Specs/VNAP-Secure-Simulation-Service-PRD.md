@@ -23,7 +23,7 @@ Product requirements: multi-user web service and per-run PKI with butterfly cert
 | 0.6 | 2026-11-28 | after stage A: the frontier's dominance rule counts a difference within the noise on neither side (10.9.6); the hard limit counts a change made during a silence and silences back to back as one silent time (10.9.6); the pilot's frontier is the mix zone alone (10.9.9); the results of stage A and the policies proposed for stage B (10.9.10) |
 | 0.7 | 2026-11-28 | the 8-vehicle scenario `crossing-8` (10.9.2, 10.11); the open question whether the host carries 8 vehicles answered (10.14) |
 | 0.8 | 2026-11-28 | approved 2026-11-28: conflicts leave out oncoming vehicles, which the mobility model drove on one centreline, and lanes, turn arcs and footprint conflicts replace that model (10.6.4); with them gone a 4-vehicle run has too few real conflicts for the conflict exposure share, so stage A is redesigned and pre-registered (10.9.11): random start phases, the stale share and the conflict exposure share both in the frontier (10.9.3, 10.9.5, 10.9.6); 12 vehicles (`crossing-12`) and 10-minute runs, stage B at 4, 8 and 12 vehicles (10.9.2, 10.9.11); the conflict figures of 10.9.9 and 10.9.10 are superseded |
-| 0.9 | 2026-12-01 | the results of the second stage A, its hypotheses and the policies for stage B, chosen by criteria: practical policies only (stale at most half the time), each change trigger once, within it the most sensitivity frontiers (10.9.11); three amendments to its analysis during the runs, each dated (10.9.11) |
+| 0.9 | 2026-12-01 | the results of the second stage A, its hypotheses and the policies for stage B, chosen by criteria: practical policies only (stale at most half the time), each change trigger once, within it the most sensitivity frontiers, and the stage B plan (10.9.11); three amendments to its analysis during the runs, each dated (10.9.11) |
 
 ## 1. Summary
 
@@ -1343,6 +1343,18 @@ and left out the dynamic mix zone. The count of frontiers favours the extremes o
 which are hard to dominate whether or not they are usable: it took policies that deliver a fifth
 to a third of the warnings. The criteria above replace both.
 
+**Stage B plan** (`sim/sweeps/joint-stage-b.toml`, 2026-12-01). The 5 policies and the baseline
+under the 6 conditions of 10.9.5: 4, 8 and 12 vehicles (`crossing`, `crossing-8`,
+`crossing-12`), each with all vehicles at 36 km/h (the scenarios' speed) and with speeds spread
+evenly from 30 to 50 km/h (at 4 and 12 vehicles those of the two stage A designs). 12 seeds
+(701 to 712), 10 minutes a run: 432 runs, about 80 hours. Image, probe, attackers, random start
+and change phases and the dynamic mix zone's settings are those of the second stage A. Its seeds
+are new, so the 12-vehicle condition with spread speeds repeats stage A on other paths, which
+shows whether its frontier holds. The analysis is that of the second stage A, fixed before
+its runs: the frontier per condition on the three primary measures at 12 vehicles and on
+tracking success and stale share at 4 and 8, the precision rule (6 seeds more for every cell,
+once, if a frontier policy's interval is too wide) and the sensitivity frontiers.
+
 **Examined: verification failures (2026-12-01).** 475 of 53.6 million receptions (9 per
 million) failed verification with `Signer_Certificate_Not_Found`, 5 of them in the baseline. A
 station includes its certificate in a CAM about once a second and otherwise its digest, which a
@@ -1462,6 +1474,7 @@ run; 10.7.1 does so.
 | Pilot plan | `sim/sweeps/joint-pilot.toml` | two policies and the baseline, 10 seeds, 4 vehicles at spread speeds, 5 minutes; results in 10.9.9 | phase 6 |
 | Stage A plan | `sim/sweeps/joint-stage-a.toml` | the 15 policies and the baseline, 12 seeds, 4 vehicles at spread speeds, 5 minutes; results in 10.9.10 | phase 7 |
 | Stage A plan, second design | `sim/sweeps/joint-stage-a2.toml` | the 15 policies and the baseline, 12 seeds, 12 vehicles at spread speeds, 10 minutes, random start phases; results in 10.9.11 | phase 7 |
+| Stage B plan | `sim/sweeps/joint-stage-b.toml` | the 5 policies of 10.9.11 and the baseline at 4, 8 and 12 vehicles, equal and spread speeds, 12 seeds, 10 minutes: 432 runs; a group's `cells` names the policies, not every trigger and silence | phase 7 |
 | 12-vehicle scenario | `sim/scenarios/crossing-12.toml` | the crossing with 12 vehicles, three per arm; the second and third four start already driving (about 25 and 45 s) | phase 7 |
 | 8-vehicle scenario | `sim/scenarios/crossing-8.toml` | the crossing with 8 vehicles, two per arm; the second four start half a lap behind, already driving (a negative `start_s`), so none waits at an arm end | phase 7 |
 | Misbehaving vehicle and detector (optional) | `sim/images/mobility/`, `sim/vnapsim/mbd.py` | false positions for chosen vehicles; plausibility checks on `messages.jsonl` | phase 8, not built |
