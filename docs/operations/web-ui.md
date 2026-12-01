@@ -136,7 +136,7 @@ data runs keep, so runs stopped before them show them too, without the position 
   - time, vehicle and logged silent period;
   - reception gap (last CAM under the old pseudonym to the first under the new one) and the
     CAMs missing in it;
-  - *Explained*: "yes" when the silent period plus two CAM intervals (those at the change, each at least the median) explain the gap, the
+  - *Explained*: "yes" when the silent period plus two CAM intervals (those at the change, each at least the median, the second at least the station's logged CAM timer restart) explain the gap, the
     excess when they do not, *outage* when the host or receiver caused it;
   - the largest position error during the gap (last known and extended);
   - *History lost*: the time and CAMs under the old pseudonym that a receiver can no longer
@@ -156,7 +156,9 @@ data runs keep, so runs stopped before them show them too, without the position 
   - certificate refill.
 
 Without a silent period, no gap should be longer than two CAM intervals, because the CAM timer
-restarts at a random phase. With one, a gap is the silent period plus up to that much.
+restarts at a random phase. The phase is drawn from the CAM interval at the change, which can
+be longer than the intervals after it (a vehicle speeding up out of a turn), so the station's
+logged restart counts too. With a silent period, a gap is the silent period plus up to that much.
 
 **Outages.** When the host stalls, all containers stop together: a slow disk (the VM's virtual
 NVMe disk can take 30 s to complete a request) or a restart of the host's network blocks the

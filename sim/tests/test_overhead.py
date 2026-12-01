@@ -158,6 +158,21 @@ class OverheadTest(unittest.TestCase):
         self.assertEqual((c1["gap_ms"], c1["explained"], c1["excess_ms"]), (4000, False, 2000))
         self.assertEqual(r["summary"]["unexplained"], 1)
 
+    def test_the_logged_cam_phase_explains_a_gap(self):
+        # car1's CAMs at 11 and 12 s missing, no silent period: 3 s, beyond two intervals (2 s); the station
+        # logged its new CAM phase at the first tick after the change (10.1 s) as 950 ms: up to 2.05 s after the
+        # last old CAM; with the phase still unexplained, as the first new CAM came another interval later
+        d = results_dir(lose=2)
+        with open(os.path.join(d, "car1.log"), "a") as f:
+            f.write(f"{stamp(T0 + 10.1)} [IDCHANGE] CAM timer: new phase, next CAM in 950 ms\n")
+        c1 = next(c for c in overhead.analyse(d)["changes"] if c["vehicle"] == "car1")
+        self.assertEqual((c1["gap_ms"], c1["explained"]), (3000, False))
+        d = results_dir(lose=2)
+        with open(os.path.join(d, "car1.log"), "a") as f:
+            f.write(f"{stamp(T0 + 11.8)} [IDCHANGE] CAM timer: new phase, next CAM in 990 ms\n")
+        c1 = next(c for c in overhead.analyse(d)["changes"] if c["vehicle"] == "car1")
+        self.assertEqual((c1["gap_ms"], c1["explained"]), (3000, True))   # 1 s + 1.8 s + 0.99 s
+
     def test_ghost_time_and_history_lost(self):
         c1 = next(c for c in overhead.analyse(results_dir())["changes"] if c["vehicle"] == "car1")
         self.assertEqual((c1["ghost_ms"], c1["history_s"], c1["history_cams"]), (100, 10.0, 11))   # 1.1 s timeout, 1 s gap

@@ -46,13 +46,13 @@ import sys
 import tarfile
 from datetime import datetime
 
-from .logs import RE_CHANGED, RE_IDC_SILENT, RE_IDC_SILENT_END, RE_POOL_START, RE_REJECTED
+from .logs import RE_CHANGED, RE_IDC_PHASE, RE_IDC_SILENT, RE_IDC_SILENT_END, RE_POOL_START, RE_REJECTED
 from . import counters as op_counters
 from . import cpu as cpu_time
 from . import guessing
 from . import receivers
 
-VERSION = 15
+VERSION = 16
 CONFLICT_WARMUP_S = 30.0   # conflicts in the first 30 s of the recording are left out (stations starting; PRD 10.9.6)
 STALE_S = 1.0          # the longest CAM interval of EN 302 637-2
 STALE_SENSITIVITY_S = (0.5, 2.0)   # the stale share again at these thresholds (PRD 10.9.6)
@@ -110,8 +110,9 @@ def extend(lat, lon, speed, heading, dt):
 
 def read_station_log(path):
     """The pseudonym history of one station: start certificate, changes, rejections, silent periods (with
-    the time logged as over), and the gaps in its log longer than STALL_S (for lagged_logs)."""
-    out = {"start": None, "changes": [], "rejected": 0, "silent": [], "silent_end": [], "log_gaps": []}
+    the time logged as over), the CAM timer's new phases, and the gaps in its log longer than STALL_S (for
+    lagged_logs)."""
+    out = {"start": None, "changes": [], "rejected": 0, "silent": [], "silent_end": [], "phase": [], "log_gaps": []}
     last = None
     with open(path, errors="replace") as f:
         for line in f:
@@ -120,7 +121,7 @@ def read_station_log(path):
                 if last is not None and t - last > STALL_S:
                     out["log_gaps"].append((last, t))
                 last = t if last is None else max(last, t)
-            if "[PSEUDONYM]" not in line and "[IDCHANGE] silent period" not in line:
+            if "[PSEUDONYM]" not in line and "[IDCHANGE] silent period" not in line and "[IDCHANGE] CAM timer" not in line:
                 continue
             if (m := RE_POOL_START.search(line)) and out["start"] is None:
                 out["start"] = {"t": t, "cert": m[4]}
@@ -132,6 +133,8 @@ def read_station_log(path):
                 out["silent"].append({"t": t, "ms": int(m[1])})
             elif RE_IDC_SILENT_END.search(line):
                 out["silent_end"].append(t)
+            elif m := RE_IDC_PHASE.search(line):
+                out["phase"].append({"t": t, "ms": int(m[1])})
     return out
 
 
@@ -346,6 +349,11 @@ def analyse(results_dir):
         for c in hist["changes"]:
             near = [s for s in hist["silent"] if c["t"] is not None and s["t"] is not None and -1.0 <= s["t"] - c["t"] < 2.0]
             c["silent_ms"] = min(near, key=lambda s: abs(s["t"] - c["t"]))["ms"] if near else 0
+        # the CAM timer's new phase after each change: logged at the first timer tick after it, before the next change
+        changes = [c for c in hist["changes"] if c["t"] is not None]
+        for c, after in zip(changes, [c["t"] for c in changes[1:]] + [float("inf")]):
+            c["phase"] = next(((p["t"] - c["t"], p["ms"]) for p in hist.get("phase", [])
+                               if p["t"] is not None and c["t"] <= p["t"] < min(after, c["t"] + 2.0)), None)
     silent_windows = {name: [(c["t"], c["t"] + c["silent_ms"] / 1000 + 2 * STALE_S) for c in hist["changes"] if c["t"]]
                       for name, hist in history.items()}
     outages = find_outages(frames or [], owner, silent_windows, ticks, lagged_logs(history))
@@ -400,10 +408,12 @@ def analyse(results_dir):
             near = [n for t, n in all_change_times if n != name and abs(t - c["t"]) <= SYNC_WINDOW_S] if c["t"] else []
             # explained: the silent period plus two CAM intervals (the CAM timer restarts at a random phase):
             # the old identity's last and the new one's first, at least the median (the interval follows the
-            # vehicle's speed and turns, EN 302 637-2)
+            # vehicle's speed and turns, EN 302 637-2); or, if longer, the station's logged restart: the
+            # first timer tick after the change plus the new phase, up to a full interval at any speed
             old_t, new_t = times_by_cert.get(previous) or [], times_by_cert.get(c["cert"]) or []
+            restart = c["phase"][0] + c["phase"][1] / 1000 if c.get("phase") else 0
             around = (max(median, old_t[-1] - old_t[-2] if len(old_t) > 1 else 0)
-                      + max(median, new_t[1] - new_t[0] if len(new_t) > 1 else 0)) if median else None
+                      + max(median, new_t[1] - new_t[0] if len(new_t) > 1 else 0, restart)) if median else None
             excess = (round(gap * 1000) - c["silent_ms"] - round(around * 1000)
                       if gap is not None and median else None)
             outage = gap is not None and (in_outage(old_last, new_first) or in_outage(c["t"], c["t"]))

@@ -24,6 +24,7 @@ RE_IDC_FAC = re.compile(r"\[IDCHANGE\] facilities: stationId (\d+) -> (\d+) \(id
 RE_IDC_LOCK = re.compile(r"\[IDCHANGE\] ID-LOCK for (\d+) s \(handle (\d+)\)")
 RE_IDC_SILENT = re.compile(r"\[IDCHANGE\] silent period (\d+) ms")
 RE_IDC_SILENT_END = re.compile(r"\[IDCHANGE\] silent period over, (\d+) frame")
+RE_IDC_PHASE = re.compile(r"\[IDCHANGE\] CAM timer: new phase, next CAM in (\d+) ms")
 RE_IDC_UNLOCK = re.compile(r"\[IDCHANGE\] ID-UNLOCK handle (\d+)")
 RE_POOL_START = re.compile(r"\[PSEUDONYM\] (v\d) pool of (\d+) certificate\(s\).*starting at index (\d+) \(certificate=(\w+)\)")
 RE_CHANGED = re.compile(r"\[PSEUDONYM\] changed pool index (\d+) -> (\d+) \(of (\d+)\), certificate=(\w+)")

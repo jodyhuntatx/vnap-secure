@@ -25,6 +25,17 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-11-30: reception gaps after the CAM timer restart
+
+- **Unexplained gaps:** the new identity's first CAM interval is at least the restart the
+  station logs (`CAM timer: new phase, next CAM in N ms`): the first timer tick after the change
+  plus the new phase, drawn from the interval at that moment. A vehicle slow in a turn draws from
+  up to 1 s and is faster by the first new CAM, so the allowance from the CAMs heard fell short:
+  51 changes without a silent period in the second stage A counted 1.1 to 1.6 s gaps as
+  unexplained, against 0.2 expected from loss on the link; in all but one the first new CAM came
+  within 15 ms of the logged restart (the other lost that CAM). `overhead.json` version 16; no
+  other measure changes (PRD 10.6.1).
+
 ## 2026-11-30: log archives compressed
 
 - **Disk:** a 10-minute 12-vehicle run kept 63 MB, mostly `collector-logs.tar` and

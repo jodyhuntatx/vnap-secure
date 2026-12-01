@@ -602,7 +602,8 @@ The minimum cost of a change, without a silent period, is set by the CAM timer r
 two CAM intervals without a CAM. The measured gap should never be shorter; if it is longer,
 something else delays the first message. With CAM generation by EN 302 637-2 the interval
 depends on the vehicle's dynamics, so the analysis takes it from the sender's CAMs before the
-change.
+change, and at least the restart the station logs (the first timer tick after the change plus
+the new phase, drawn from the interval at that moment; `overhead.json` version 16).
 
 #### 10.6.2 Data sources
 
