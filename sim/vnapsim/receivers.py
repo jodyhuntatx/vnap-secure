@@ -2,7 +2,8 @@
 
   verification  from the collector's receptions.jsonl: each station's security report for every message
                 it received; failures within VERIFY_WINDOW_S after a receiver first hears a vehicle's new
-                identity, and over the run
+                identity, and over the run. Failures in a receiver's first STARTUP_S on the air are counted
+                apart: it has not yet heard its neighbours' certificates (sent about once a second)
   warnings      from the warning probe (probe.jsonl) and the DENMs the collector recorded: per triggered
                 DENM and receiver, the delay to the first copy received, or lost; whether the sender's
                 silent period explains it. DENMs that still carry the sender's configured stationId after a
@@ -34,7 +35,7 @@ FOOTPRINT_M = (4.5, 1.8)  # a car's length and width: runs with lanes judge conf
 FOOTPRINT_REACH_M = math.hypot(*FOOTPRINT_M)   # centres farther apart than this: the footprints cannot overlap
 DELAY_TOLERANCE_MS = 250  # scheduling slack of the probe, the broker and the station
 SILENCE_SLACK_S = 0.25    # a trigger this soon before the change line may still meet the silence
-STARTUP_S = 2.0           # warnings triggered before the recording plus this are left out: receivers still starting
+STARTUP_S = 2.0           # receivers still starting: warnings triggered this soon are left out, verification failures counted apart
 
 
 def read_collector(tar_path):
@@ -72,17 +73,25 @@ def identities(status, logs):
 
 
 def verification(receptions, owner, changes):
-    """Security reports per receiver, and the failures right after each full ID change."""
-    per_rx, by_pair = {}, {}
+    """Security reports per receiver, and the failures right after each full ID change. A failure in the
+    receiver's first STARTUP_S on the air (from its first reception) counts as start-up, not as failed: a
+    station that has just come up cannot verify a digest-signed message until it hears the signer's
+    certificate."""
+    per_rx, by_pair, rx_first = {}, {}, {}
     for r in receptions:
-        rx = per_rx.setdefault(r["rx"], {"received": 0, "success": 0, "failed": 0, "unsecured": 0, "reports": {}})
+        if r["rx"] not in rx_first or r["t"] < rx_first[r["rx"]]:
+            rx_first[r["rx"]] = r["t"]
+    startup = lambda r: r["t"] < rx_first[r["rx"]] + STARTUP_S   # noqa: E731
+    for r in receptions:
+        rx = per_rx.setdefault(r["rx"], {"received": 0, "success": 0, "failed": 0, "startup": 0, "unsecured": 0,
+                                         "reports": {}})
         rx["received"] += 1
         if not r.get("sec"):
             rx["unsecured"] += 1
         elif r.get("rep") == "Success":
             rx["success"] += 1
         else:
-            rx["failed"] += 1
+            rx["startup" if startup(r) else "failed"] += 1
             rx["reports"][r.get("rep")] = rx["reports"].get(r.get("rep"), 0) + 1
         sender = owner.get(r.get("from"), (None, None))[0]
         if sender:
@@ -99,7 +108,7 @@ def verification(receptions, owner, changes):
                     continue
                 heard += 1
                 failed += sum(1 for r in rows if first <= r["t"] <= first + VERIFY_WINDOW_S
-                              and r.get("sec") and r.get("rep") != "Success")
+                              and r.get("sec") and r.get("rep") != "Success" and not startup(r))
             after_change.append({"vehicle": vehicle, "t": t, "receivers": heard, "failed": failed})
     total_failed = sum(v["failed"] for v in per_rx.values())
     secured = sum(v["received"] - v["unsecured"] for v in per_rx.values())
@@ -108,6 +117,7 @@ def verification(receptions, owner, changes):
         "receivers": [{"receiver": k, **v} for k, v in sorted(per_rx.items())],
         "received": sum(v["received"] for v in per_rx.values()),
         "failed": total_failed,
+        "failed_startup": sum(v["startup"] for v in per_rx.values()),
         "failure_share": round(total_failed / secured, 5) if secured else None,
         "failed_after_change": sum(c["failed"] for c in after_change),
         "changes": after_change,

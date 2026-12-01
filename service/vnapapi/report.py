@@ -551,11 +551,13 @@ def _receivers_section(o, number):
         b.append(("p", f"Every station's security report for each message it received (the collector). "
                        f"{_plural(v['failed'], 'message')} failed verification, "
                        f"{v['failed_after_change']} of them within {v['window_s']:g} s after the receiver first heard a "
-                       "vehicle's new identity, when its certificate is new to the receiver."))
-        b.append(("table", ["Receiver", "Received", "Verified", "Failed", "Reports"],
-                  [[_short(r["receiver"]), str(r["received"]), str(r["success"]), str(r["failed"]),
+                       "vehicle's new identity, when its certificate is new to the receiver."
+                       + (f" {v['failed_startup']} more failed in a receiver's first 2 s on the air, before it had heard "
+                          "its neighbours' certificates (start-up, not counted as failed)." if v.get("failed_startup") else "")))
+        b.append(("table", ["Receiver", "Received", "Verified", "Failed", "Start-up", "Reports"],
+                  [[_short(r["receiver"]), str(r["received"]), str(r["success"]), str(r["failed"]), str(r.get("startup", 0)),
                     ", ".join(f"{k} {n}" for k, n in r["reports"].items()) or "-"] for r in v["receivers"]],
-                  [0.2, 0.15, 0.15, 0.15, 0.35]))
+                  [0.18, 0.13, 0.13, 0.12, 0.12, 0.32]))
     if w:
         repeat = w.get("repeat_interval_s")
         b.append(("p", f"The warning probe triggered {_plural(w['triggers'], 'DENM')} at random times and repeated each "

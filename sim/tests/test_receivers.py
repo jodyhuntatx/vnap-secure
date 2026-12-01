@@ -164,6 +164,16 @@ class Verification(unittest.TestCase):
         self.assertEqual(rsu["reports"], {"Incompatible_Protocol": 1, "False_Signature": 1})
         self.assertEqual(v["changes"][0]["receivers"], 1)
 
+    def test_failures_while_the_receiver_starts(self):
+        # the RSU comes on the air at T0: a digest CAM it cannot verify in its first 2 s counts as start-up
+        owner, changes = {2: ("car1", None), 1: ("rsu", None)}, {}
+        rows = [{"t": T0, "rx": "rsu", "m": "cam", "from": 2, "sec": True, "rep": "Signer_Certificate_Not_Found"},
+                {"t": T0 + 1.9, "rx": "rsu", "m": "cam", "from": 2, "sec": True, "rep": "Signer_Certificate_Not_Found"},
+                {"t": T0 + 2.1, "rx": "rsu", "m": "cam", "from": 2, "sec": True, "rep": "Signer_Certificate_Not_Found"}]
+        v = receivers.verification(rows, owner, changes)
+        self.assertEqual((v["failed"], v["failed_startup"]), (1, 2))
+        self.assertEqual(v["receivers"][0]["reports"], {"Signer_Certificate_Not_Found": 3})
+
     def test_identities_from_logs(self):
         status = {"stations": [{"name": "car1", "station_id": 2}, {"name": "rsu", "station_id": 1}]}
         logs = {"car1": "2027-01-15T08:00:10.000000000Z [IDCHANGE] facilities: stationId 2 -> 900 (id 0011)\n"}

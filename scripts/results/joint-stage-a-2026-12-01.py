@@ -57,7 +57,7 @@ def warnings_by_cell(sweep_dir, group):
 
 
 def totals(sweep_dir, group):
-    t = {"runs": 0, "changes": 0, "received": 0, "verify_failed": 0, "verify_failed_after_change": 0,
+    t = {"runs": 0, "changes": 0, "received": 0, "verify_failed": 0, "verify_failed_after_change": 0, "verify_startup": 0,
          "baseline_verify_failed": 0, "gaps_unexplained": 0, "denm_triggers": 0, "denm_id_leaks": 0, "leak_runs": 0,
          "outages": 0, "cpu_gap_max": 0.0}
     for path in glob.glob(os.path.join(sweep_dir, group, "*", "seed-*", "overhead.json")):
@@ -69,8 +69,9 @@ def totals(sweep_dir, group):
         t["received"] += sum(r["received"] for r in o["verification"]["receivers"])
         t["verify_failed"] += s.get("verify_failed") or 0
         t["verify_failed_after_change"] += s.get("verify_failed_after_change") or 0
+        t["verify_startup"] += s.get("verify_failed_startup") or 0
         if "/baseline/" in path:
-            t["baseline_verify_failed"] += s.get("verify_failed") or 0
+            t["baseline_verify_failed"] += (s.get("verify_failed") or 0) + (s.get("verify_failed_startup") or 0)
         t["gaps_unexplained"] += s.get("unexplained") or 0
         t["denm_triggers"] += o["warnings"]["triggers"]
         t["denm_id_leaks"] += s.get("denm_id_leaks") or 0
@@ -326,11 +327,29 @@ def main(sweep_dir, first_dir, out=OUT):
                         "secondary measure and does not enter the frontier."))
 
     b.append(("h2", "3.8 Other findings"))
-    b.append(("bullet", f"Verification failures: {t['verify_failed']} of {t['received']:,} receptions "
-                        f"({t['verify_failed'] / t['received'] * 1e6:.0f} per million) failed with Signer_Certificate_Not_Found, "
-                        f"{t['verify_failed_after_change']} of them within 5 s after the receiver first heard a new "
-                        f"identity, and {t['baseline_verify_failed']} in the baseline, which makes no changes. They are "
-                        "too few to move any measure here; their cause is not yet known."))
+    every = t["verify_failed"] + t["verify_startup"]
+    b.append(("bullet", f"Verification failures: {every} of {t['received']:,} receptions "
+                        f"({every / t['received'] * 1e6:.0f} per million) failed with Signer_Certificate_Not_Found "
+                        f"({t['baseline_verify_failed']} in the baseline, which makes no changes). A station includes its "
+                        "certificate in a CAM about once a second and otherwise only its digest, which a receiver can "
+                        "verify only once it has heard the certificate. Two kinds:"))
+    b.append(("bullet", "373 before the receiver had verified any message of that identity, all in its first 2 s on the "
+                        "air: it had not yet heard its neighbours' certificates. This is the scheme as designed (the "
+                        "receiver also asks for an unknown certificate)."))
+    b.append(("bullet", "102 within 8 to 400 ms after the receiver had verified that same certificate in another message. "
+                        "A certificate once stored is never lost: in four runs, none of 630,000 digest messages verified "
+                        "more than 0.5 s after their certificate failed. The likely cause is a race in the station: it "
+                        "verifies on 4 threads and stores a certificate only once its message is verified, so a digest "
+                        "message checked meanwhile on another thread fails. 92 of them came in the receiver's first 2 s, "
+                        "when it verifies its neighbours' certificates all at once; 10 later, 6 of them one CAM, the first "
+                        "after a change, 0.21 s after the vehicle's warning had carried the new certificate. Not verified "
+                        "inside the station; see the limitations."))
+    b.append(("bullet", f"From overhead.json version 18 a failure in a receiver's first 2 s on the air is counted apart, as "
+                        f"start-up, as start-up warnings are: {t['verify_startup']} here, leaving {t['verify_failed']} "
+                        "counted as failed, all of the race kind."))
+    b.append(("bullet", "Neither kind moves a measure: the stale share and the conflict exposure come from the reference "
+                        "receiver, which does not verify; warnings always carry the full certificate; the attackers do "
+                        "not verify. The failures show only in the cost figures."))
     b.append(("bullet", f"Warnings with the old stationId: none ({t['denm_id_leaks']} in {t['denm_triggers']:,} warnings). "
                         "The first analysis counted 8 receptions in 5 runs: copies received after the sender logged its "
                         "change complete that still carried its configured stationId. Each was a copy signed 2 to 21 ms "
@@ -360,6 +379,11 @@ def main(sweep_dir, first_dir, out=OUT):
           ("bullet", "The conflict exposure share measures missing information during conflicts, not warnings that came "
                      "too late; it depends on the 4 s TTC threshold and the crossing's geometry (3.3)."),
           ("bullet", "The dynamic mix zone ran at its default settings."),
+          ("bullet", "The stations verify received messages on 4 threads, and a digest-signed message can fail in the "
+                     "moment between another thread verifying the signer's certificate and storing it (3.8): about 2 "
+                     "per million receptions here, almost all as a receiver starts. It touches no measure of this "
+                     "experiment, but a receiver of this image can miss a neighbour's message it could have verified. "
+                     "The station image is kept for stage B, so that its results compare with these."),
           ("bullet", "The limits of PRD 10.9.8 apply: these are comparisons within the simulation, not recommendations "
                      "to manufacturers."),
           ("h1", "6. Recommendations"),
@@ -370,7 +394,8 @@ def main(sweep_dir, first_dir, out=OUT):
                      "changes every 30 s without silence (the reference, on all 9 frontiers). Left out: periodic every 10 "
                      "s with 6–12 s (on as many frontiers, but silent 81 % of the time) and every 10 s without silence "
                      "(tied with every 30 s)."),
-          ("number", "Find the cause of the verification failures (3.8), and whether the baseline's come from the host."),
+          ("number", "Before a new station image, store a verified certificate before another thread can look it up, "
+                     "and confirm the race of 3.8 inside the station."),
           ("number", "Tune the dynamic mix zone (radius, cooldown, vehicle count) in a later stage; at its defaults it "
                      "changes twice as often as the fixed zone, less synchronized."),
           ("number", "Replay the strongest attacker of the adversarial archive on these runs, since the frontier's "

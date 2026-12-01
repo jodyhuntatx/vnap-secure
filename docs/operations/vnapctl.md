@@ -269,7 +269,8 @@ run instead of a check window. It adds:
 - with the collector's recording: the received messages and their verification per receiving
   station (`<station>.<message>.rx`, `.rx_from.*`, `.success`, `.failed`, `.success_rate`), and
   `verify.failed`, `verify.failed_after_change` (within 5 s after a receiver first hears a
-  vehicle's new identity);
+  vehicle's new identity); failures in a receiver's first 2 s on the air, before it has heard its
+  neighbours' certificates, are counted apart (`overhead.json` `verification.failed_startup`);
 - with the warning probe: `denm.triggers`, `.lost`, `.delayed`, `.delay_ms_max`, `.unexplained`
   (lost or late beyond what the sender's silent period explains) and `.id_leaks` (DENMs that
   still carry the configured stationId though handed to the station after a change: a station

@@ -25,6 +25,16 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-12-01: verification failures at start-up
+
+- **Start-up:** a receiver in its first 2 s on the air cannot yet verify digest-signed messages
+  from neighbours whose certificates it has not heard (a station includes it about once a
+  second). Such failures are now counted apart (`overhead.json` version 18,
+  `verification.failed_startup`; the run report's Start-up column), as start-up warnings are:
+  465 of the second stage A's 475. 102 of the 475 (92 of them at start-up) came within 0.4 s
+  after the receiver had verified the same certificate, likely a race between the station's
+  verification threads; a limitation of the station image, recorded in PRD 10.9.11.
+
 ## 2026-12-01: warnings with the configured stationId
 
 - **ID leaks:** a probe DENM counted as a leak when it carried the sender's configured stationId

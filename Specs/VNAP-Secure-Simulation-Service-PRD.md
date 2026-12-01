@@ -1263,7 +1263,7 @@ with the same seeds (732 and 720 changes, no client errors, no unexplained warni
 0.81 [0.80, 0.82] (was 0.77 [0.69, 0.82]); the primary frontier and every sensitivity frontier are
 unchanged, and every frontier policy meets the precision targets, so no seeds are added.
 
-**Results (2026-12-01).** 192 runs on `vnap:r2-p22`, `overhead.json` version 17, 12 seeds, no
+**Results (2026-12-01).** 192 runs on `vnap:r2-p22`, `overhead.json` version 18, 12 seeds, no
 seeds added (every frontier policy within the precision targets). Every cell had 331 to 338
 encounters, so the conflict exposure share is in the frontier. Test summary:
 [`results/joint-stage-a-2026-12-01.docx`](../results/joint-stage-a-2026-12-01.docx), with every
@@ -1320,9 +1320,21 @@ interval]:
 Left out: periodic every 10 s with 6–12 s (on as many frontiers as with 3–13 s, but silent 81 %
 of the time) and without silence (tied with every 30 s, off 4 of the frontiers).
 
-**Not yet explained.** 475 of 53.6 million receptions (9 per million) failed verification with
-`Signer_Certificate_Not_Found`, 25 within 5 s after a new identity and 5 in the baseline. They
-are too few to move a measure here; their cause is to be found.
+**Examined: verification failures (2026-12-01).** 475 of 53.6 million receptions (9 per
+million) failed verification with `Signer_Certificate_Not_Found`, 5 of them in the baseline. A
+station includes its certificate in a CAM about once a second and otherwise its digest, which a
+receiver can verify only after hearing the certificate. 373 came before the receiver had
+verified any message of that identity, all in its first 2 s on the air: the scheme as designed.
+The other 102 came 8 to 400 ms after the receiver had verified the same certificate in another
+message, 92 of them in its first 2 s, 10 later; a certificate once stored was never lost (in four runs, none of 630,000 digest messages verified
+more than 0.5 s after their certificate failed). The likely cause, not verified inside the
+station, is a race: a station verifies on 4 threads and stores a certificate only once its
+message is verified. From `overhead.json` version 18 a failure in a receiver's first 2 s on the
+air is counted apart (`verification.failed_startup`, 465 here), as start-up warnings are, leaving
+10 counted as failed. Neither kind touches a measure of the experiment (the reference receiver,
+the attackers and the warnings do not depend on verification). The race is a limitation of the
+station image (about 2 per million receptions), which is kept for stage B for comparability; a
+later image should store a certificate before another thread can look it up.
 
 **Examined: warnings with the old stationId (2026-12-01).** The first analysis counted 8
 receptions of a warning in 5 runs that carried the sender's configured stationId after its change

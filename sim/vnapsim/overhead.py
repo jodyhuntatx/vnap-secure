@@ -52,7 +52,7 @@ from . import cpu as cpu_time
 from . import guessing
 from . import receivers
 
-VERSION = 17
+VERSION = 18
 CONFLICT_WARMUP_S = 30.0   # conflicts in the first 30 s of the recording are left out (stations starting; PRD 10.9.6)
 STALE_S = 1.0          # the longest CAM interval of EN 302 637-2
 STALE_SENSITIVITY_S = (0.5, 2.0)   # the stale share again at these thresholds (PRD 10.9.6)
@@ -615,6 +615,7 @@ def analyse(results_dir):
             if any(c["history_s"] is not None for c in measured) else None,
             "history_cams": sum(c["history_cams"] or 0 for c in measured) if measured else None,
             "verify_failed": verification["failed"] if verification else None,
+            "verify_failed_startup": verification["failed_startup"] if verification else None,
             "verify_failed_after_change": verification["failed_after_change"] if verification else None,
             "verify_failure_share": verification["failure_share"] if verification else None,
             "denm_triggers": warnings["triggers"] if warnings else None,
