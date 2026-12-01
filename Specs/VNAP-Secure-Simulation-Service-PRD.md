@@ -1311,14 +1311,17 @@ interval]:
 
 | Policy | Why |
 |---|---|
-| mix zone, 2 vehicles, 3–13 s | the central result, at 4 and at 12 vehicles |
+| mix zone, 2 vehicles, 3–13 s | the lowest stale share of any policy with silence, and the central result at 4 vehicles, so stage B continues from it; on 7 of the 9 frontiers (not on the exposure share alone, where the 6–12 s zone dominates it, nor the guessing attacker's) |
 | mix zone, 2 vehicles, 6–12 s | on 8 of the 9 frontiers (all but the guessing attacker's) |
-| periodic 10 s, 3–13 s | the most private end of the frontier, on 8 of 9; the one most likely to change with density |
-| dynamic mix zone, 6–12 s | the only dynamic policy on the frontier (7 of 9) |
+| periodic 10 s, 3–13 s | the private end of the frontier at a lower cost than 6–12 s, which tracks less (0.13 against 0.18) but is silent 81 % of the time against 70 %; on 8 of 9; the one most likely to change with density |
+| dynamic mix zone, 6–12 s | the only dynamic policy on the frontier (7 of 9), but on it by a tracking difference of 0.01 from the 2-vehicle zone with 6–12 s (0.21 against 0.22), at twice its stale share; it may well drop off in stage B |
 | periodic 30 s, none | the reference without silence, on all 9 frontiers |
 
-Left out: periodic every 10 s with 6–12 s (on as many frontiers as with 3–13 s, but silent 81 %
-of the time) and without silence (tied with every 30 s, off 4 of the frontiers).
+Left out: periodic every 10 s with 6–12 s (on 8 of 9, as many as with 3–13 s, but silent 81 %
+of the time) and without silence (tied with every 30 s, on 5 of 9). Choosing 5 of the 7 frontier
+policies is a judgement the data do not settle: by robustness alone, every 10 s with 6–12 s would
+replace the 2-vehicle mix zone with 3–13 s, which is kept for its stale share and for continuity
+with 4 vehicles.
 
 **Examined: verification failures (2026-12-01).** 475 of 53.6 million receptions (9 per
 million) failed verification with `Signer_Certificate_Not_Found`, 5 of them in the baseline. A
