@@ -1263,7 +1263,7 @@ with the same seeds (732 and 720 changes, no client errors, no unexplained warni
 0.81 [0.80, 0.82] (was 0.77 [0.69, 0.82]); the primary frontier and every sensitivity frontier are
 unchanged, and every frontier policy meets the precision targets, so no seeds are added.
 
-**Results (2026-12-01).** 192 runs on `vnap:r2-p22`, `overhead.json` version 16, 12 seeds, no
+**Results (2026-12-01).** 192 runs on `vnap:r2-p22`, `overhead.json` version 17, 12 seeds, no
 seeds added (every frontier policy within the precision targets). Every cell had 331 to 338
 encounters, so the conflict exposure share is in the frontier. Test summary:
 [`results/joint-stage-a-2026-12-01.docx`](../results/joint-stage-a-2026-12-01.docx), with every
@@ -1321,10 +1321,17 @@ Left out: periodic every 10 s with 6–12 s (on as many frontiers as with 3–13
 of the time) and without silence (tied with every 30 s, off 4 of the frontiers).
 
 **Not yet explained.** 475 of 53.6 million receptions (9 per million) failed verification with
-`Signer_Certificate_Not_Found`, 25 within 5 s after a new identity and 5 in the baseline; and 8
-receptions of a warning in 5 runs carried the vehicle's configured stationId after a change
-(`denm_id_leaks`), against STA-2. Neither moves a measure here, but the second would link a
-change for any eavesdropper; both are to be examined before stage B.
+`Signer_Certificate_Not_Found`, 25 within 5 s after a new identity and 5 in the baseline. They
+are too few to move a measure here; their cause is to be found.
+
+**Examined: warnings with the old stationId (2026-12-01).** The first analysis counted 8
+receptions of a warning in 5 runs that carried the sender's configured stationId after its change
+(`denm_id_leaks`), which would have broken STA-2. Each was a copy signed 2 to 21 ms before the
+change event reached the station, sent with the old MAC address, certificate and stationId
+together, and received while the change ran (14 to 51 ms); the check compared its reception with
+the change's completion. Every copy handed to a station after its change carried the new
+stationId or was not sent. From `overhead.json` version 17 a copy is judged by when the probe
+handed it to the station: the second stage A has no leaks. No other measure changes.
 
 ### 10.10 Metrics catalogue
 

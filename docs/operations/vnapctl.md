@@ -272,7 +272,9 @@ run instead of a check window. It adds:
   vehicle's new identity);
 - with the warning probe: `denm.triggers`, `.lost`, `.delayed`, `.delay_ms_max`, `.unexplained`
   (lost or late beyond what the sender's silent period explains) and `.id_leaks` (DENMs that
-  still carry the configured stationId after a change: a station image without the DENM fix);
+  still carry the configured stationId though handed to the station after a change: a station
+  image without the DENM fix; a copy handed over before the change may be received after it with
+  the old identity, and is not counted);
 - with recorded positions: `conflict.count`, `conflict.exposure_s`, `conflict.missed`;
 - with the collector's CPU samples (runs from 2026-11-25): `cpu.vehicle_ms_per_s`,
   `cpu.rsu_ms_per_s`, `cpu.pki_ms_per_s` (means over the stations of each kind),

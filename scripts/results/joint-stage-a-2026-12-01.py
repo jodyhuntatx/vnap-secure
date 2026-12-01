@@ -325,17 +325,20 @@ def main(sweep_dir, first_dir, out=OUT):
                         "logs (overhead.json version 16); before, 51 such changes counted as unexplained. This is a "
                         "secondary measure and does not enter the frontier."))
 
-    b.append(("h2", "3.8 Not yet explained"))
+    b.append(("h2", "3.8 Other findings"))
     b.append(("bullet", f"Verification failures: {t['verify_failed']} of {t['received']:,} receptions "
                         f"({t['verify_failed'] / t['received'] * 1e6:.0f} per million) failed with Signer_Certificate_Not_Found, "
                         f"{t['verify_failed_after_change']} of them within 5 s after the receiver first heard a new "
                         f"identity, and {t['baseline_verify_failed']} in the baseline, which makes no changes. They are "
                         "too few to move any measure here; their cause is not yet known."))
-    b.append(("bullet", f"Warnings with the old stationId: {t['denm_id_leaks']} receptions of a warning in "
-                        f"{t['leak_runs']} runs ({t['denm_triggers']:,} warnings sent) carried the station's configured "
-                        "stationId after a change. A warning that gives away the identity a vehicle had before would "
-                        "link the change for any eavesdropper; A0 does not use it, so the tracking figures do not include "
-                        "it. Not yet examined."))
+    b.append(("bullet", f"Warnings with the old stationId: none ({t['denm_id_leaks']} in {t['denm_triggers']:,} warnings). "
+                        "The first analysis counted 8 receptions in 5 runs: copies received after the sender logged its "
+                        "change complete that still carried its configured stationId. Each was a copy signed 2 to 21 ms "
+                        "before the change event reached the station, sent with the old MAC address, the old certificate "
+                        "and the old stationId together, and received while the change ran (14 to 51 ms): one consistent "
+                        "old identity, nothing that links it to the new one. Every copy handed to a station after its "
+                        "change carried the new stationId or was not sent (silence). The check now judges a copy by "
+                        "when the probe handed it to the station, not by its reception (overhead.json version 17)."))
 
     b += [("h1", "4. Conclusion"),
           ("p", "At 12 vehicles with spread speeds, no single policy is best on privacy and safety at once. Without a "
@@ -367,8 +370,6 @@ def main(sweep_dir, first_dir, out=OUT):
                      "changes every 30 s without silence (the reference, on all 9 frontiers). Left out: periodic every 10 "
                      "s with 6–12 s (on as many frontiers, but silent 81 % of the time) and every 10 s without silence "
                      "(tied with every 30 s)."),
-          ("number", "Find the cause of the warnings with the old stationId (3.8) before stage B: if real, it is a "
-                     "privacy leak no silent period can close."),
           ("number", "Find the cause of the verification failures (3.8), and whether the baseline's come from the host."),
           ("number", "Tune the dynamic mix zone (radius, cooldown, vehicle count) in a later stage; at its defaults it "
                      "changes twice as often as the fixed zone, less synchronized."),

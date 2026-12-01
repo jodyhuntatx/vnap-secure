@@ -25,6 +25,15 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-12-01: warnings with the configured stationId
+
+- **ID leaks:** a probe DENM counted as a leak when it carried the sender's configured stationId
+  and was received after the sender logged its change complete. A copy signed just before a
+  change can arrive after it: the second stage A counted 8 such receptions in 5 runs, every one a
+  copy signed 2 to 21 ms before the change event reached the station, with the old MAC, old
+  certificate and old stationId together. A copy now counts only if the probe handed it to the
+  station after the change; the second stage A then has none (`overhead.json` version 17).
+
 ## 2026-12-01: stage A of the joint experiment, results
 
 - **Test summary:** [results/joint-stage-a-2026-12-01.docx](results/joint-stage-a-2026-12-01.docx),

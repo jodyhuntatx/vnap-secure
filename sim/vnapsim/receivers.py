@@ -149,7 +149,12 @@ def warnings(probe, receptions, owner, configured, history, outages, start=None,
             first[key] = r["t"]
         sender = trig_by_seq[r["seq"]]["station"]
         own = configured.get(sender)
-        changed = any(c["t"] is not None and c["t"] < r["t"] for c in (history.get(sender) or {}).get("changes", []))
+        # the station sets the stationId when it encodes a copy, after the probe hands it over: judge the copy by
+        # that moment, not by its reception, which comes later (a copy signed just before a change can be
+        # received after the change is logged as complete)
+        copies = sends.get(r["seq"]) or [trig_by_seq[r["seq"]]["t"]]
+        handed = max((t for t in copies if t <= r["t"]), default=copies[0])
+        changed = any(c["t"] is not None and c["t"] < handed for c in (history.get(sender) or {}).get("changes", []))
         if own is not None and changed and own in (r.get("hdr"), r.get("orig")):
             leaks += 1
             if len(leak_examples) < 3:

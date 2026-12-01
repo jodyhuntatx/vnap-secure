@@ -106,6 +106,14 @@ class Warnings(unittest.TestCase):
         self.assertEqual(w["id_leaks"], 1)
         self.assertEqual(w["on_time"], 1)
 
+    def test_copy_sent_before_the_change_is_no_leak(self):
+        # the copy handed over at +9.99 carries the old stationId and is received after the change at +10
+        w = self.warn([(10, 3000)], [{"t": T0 + 10.02, "rx": "rsu", "m": "denm", "seq": 1, "hdr": 2, "orig": 2}], 9.99)
+        self.assertEqual(w["id_leaks"], 0)
+        # a copy handed over after the change with the old stationId is one
+        w = self.warn([(10, 0)], [{"t": T0 + 11.0, "rx": "rsu", "m": "denm", "seq": 1, "hdr": 2, "orig": 2}], 9.99)
+        self.assertEqual(w["id_leaks"], 1)
+
     def test_startup_left_out(self):
         # a warning triggered before the recording started, received late: left out, not unexplained
         late = [{"t": T0 + 3.0, "rx": "rsu", "m": "denm", "seq": 1, "hdr": 2, "orig": 2}]

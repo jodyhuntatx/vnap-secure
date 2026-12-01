@@ -176,7 +176,7 @@ the run and within 5 s after the receiver first heard a vehicle's new identity. 
 and a table of the late and lost ones with the silence left when each was triggered: a
 warning triggered in the sender's silent period arrives with the first copy after it, or not
 at all. Warnings triggered before the sender or the receiver had been on the air (first CAM
-heard) for 2 s are left out as start-up. A red note marks DENMs that still carried the configured stationId after a change
+heard) for 2 s are left out as start-up. A red note marks DENMs that still carried the configured stationId though handed to the station after a change
 (a station image without the DENM fix): the run's privacy result is then not valid. With
 recorded positions, *conflict exposure*: the time two vehicles' true time-to-collision was
 below 4 s while one's information about the other was stale or showed no conflict, and its
