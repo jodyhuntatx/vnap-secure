@@ -26,7 +26,8 @@ A plan (TOML) names the runs:
 Runs go to <out>/<group>/<cell>/seed-<seed>/, cells named "baseline" or "interval-60_silence-none". A run
 that has sweep-run.json (written once it is collected) is not run again, so a stopped sweep resumes where it was; a failed one leaves
 sweep-error.txt and is retried on the next start, as is a run whose CPU samples have a gap of more than
-PAUSE_S (the host was paused: its CPU rates would be too low).
+PAUSE_S (the host was paused: its CPU rates would be too low), or whose pseudonym client logged an event
+it could not send (CLIENT_ERROR: the run's changes stopped or thinned out).
 
 The analysis reads every run's overhead.json, fits each measure against the change rate per seed (least
 squares over the baseline and the cells that differ only in the change rate), and reports the slope as the
@@ -41,6 +42,7 @@ fit_exclude leaves such cells out of the slopes and marks them in the table.
 import itertools
 import json
 import os
+import re
 import statistics
 import subprocess
 import sys
@@ -126,6 +128,18 @@ def paused(d):
     return gap if gap and gap > PAUSE_S else None
 
 
+CLIENT_ERROR = re.compile(r"/usr/local/bin/(change|ctl): |FAILED to publish")
+
+
+def client_errors(d):
+    """Error lines of the pseudonym client (an event it should have sent but did not)."""
+    try:
+        with open(os.path.join(d, "pseudo-client.log"), errors="replace") as f:
+            return [line.rstrip() for line in f if CLIENT_ERROR.search(line)]
+    except OSError:
+        return []
+
+
 def run_one(r, d, duration, instance, log):
     """Start, observe, collect, stop. Returns None or an error text."""
     os.makedirs(d, exist_ok=True)
@@ -144,6 +158,9 @@ def run_one(r, d, duration, instance, log):
         return f"collect failed ({code}):\n{text}"
     if gap := paused(d):
         return f"host paused: the CPU samples have a gap of {gap:g} s; the run is repeated on the next start"
+    if errors := client_errors(d):
+        return (f"pseudonym client: {len(errors)} event(s) not sent; the run is repeated on the next start\n"
+                + "\n".join(errors[:5]))
     with open(os.path.join(d, "sweep-run.json"), "w") as f:
         json.dump({**r, "duration_s": duration, "collected_at": time.time()}, f, indent=1)
     return None

@@ -1245,6 +1245,22 @@ before to two after it, so the second change got the first one's silence (obu7: 
 microseconds of the change). 8 of 14,730 changes were affected, all in that run; re-analysed,
 it has no unexplained warnings, and no other run or measure changes.
 
+**Third amendment (2026-12-01, after all 192 runs and after the first frontier).** The precision
+rule asked for 6 more seeds for every cell, driven by `periodic-10` (3–13 s and 6–12 s), whose
+stale-share spread came from two runs: seed 504 of the first made 220 changes and seed 502 of the
+second 339, against about 720 in the others. The pseudonym client sends the events of all 12
+vehicles at the same moment, and each numbered its event from one counter file read and written
+without a lock; twice the writes interleaved and left the file unreadable, after which every
+event failed (`change: line 12: arithmetic syntax error`) and no vehicle changed again in that
+run. The counter is now read and written under a lock (`vnap-pseudo-ctl`), and `vnapctl sweep`
+marks a run failed when the client logs an event it could not send, as it does a host pause. The
+trigger is that fault in the run, the same for every cell, not the shape of the frontier; no
+other of the 192 runs (or of the first stage A) logs a client error. The two runs are repeated
+with the same seeds (732 and 720 changes, no client errors, no unexplained warnings). With them,
+`periodic-10` 3–13 s has stale share 0.69 [0.68, 0.71] (was 0.65 [0.57, 0.70]) and 6–12 s
+0.81 [0.80, 0.82] (was 0.77 [0.69, 0.82]); the primary frontier and every sensitivity frontier are
+unchanged, and every frontier policy meets the precision targets, so no seeds are added.
+
 ### 10.10 Metrics catalogue
 
 The review of design draft 0.2 suggested a catalogue of metrics in five groups. This section

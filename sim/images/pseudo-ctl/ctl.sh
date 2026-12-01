@@ -24,8 +24,10 @@ case "$action" in
 esac
 case "$payload" in *\\*) echo "no backslashes please" >&2; exit 1 ;; esac
 
+# events for several stations are sent at the same moment: read and write the counter under a lock
 counter_file=/tmp/pseudo-ctl-events
-n=$(( $(cat $counter_file 2>/dev/null || echo 0) + 1 )); echo $n > $counter_file
+n=$(flock $counter_file.lock sh -c 'n=$(( $(cat "$1" 2>/dev/null || echo 0) + 1 )) && echo $n > "$1" && echo $n' - $counter_file)
+[ -n "$n" ] || { echo "cannot number the event ($counter_file)" >&2; exit 1; }
 payload="$payload,\"event_id\":\"$(hostname)-$n\"}"
 set -- -h "${CONTROL_BROKER:-pseudo-broker}" -p "${CONTROL_PORT:-1883}" -q 1 \
     -t "${CONTROL_TOPIC:-vnap/pseudonym}/$station/change" -m "$payload"

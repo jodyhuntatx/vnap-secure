@@ -162,6 +162,16 @@ class Sweep(unittest.TestCase):
         self.assertEqual((result["runs"], result["paused"]), (9, ["periodic/baseline/seed-2"]))
         self.assertIn("left out, the host was paused", text)
 
+    def test_pseudonym_client_errors(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(sweep.client_errors(d), [])
+            with open(os.path.join(d, "pseudo-client.log"), "w") as f:
+                f.write('03:38:36 event -> station 3: {"event_id":"5c00a51fcdec-5","reason":"periodic"}\n'
+                        "2026-11-29T03:38:46.168039296Z /usr/local/bin/change: line 12: arithmetic syntax error\n"
+                        "03:38:56 FAILED to publish event to station 4\n"
+                        "03:38:57 status <- vnap/pseudonym/3/status: {\"result\":\"changed\"}\n")
+            self.assertEqual(len(sweep.client_errors(d)), 2)
+
     def test_cpu_gap(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "collector-logs.tar")

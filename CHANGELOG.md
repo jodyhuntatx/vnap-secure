@@ -25,6 +25,15 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-12-01: pseudonym client event counter
+
+- **Lost events:** the client numbers its events from a counter file, and in periodic mode it
+  sends the events of all its stations at the same moment. Without a lock the numbers repeated,
+  and twice in the second stage A interleaved writes left the file unreadable: every later event
+  failed and the run's vehicles stopped changing (220 and 339 changes instead of about 720). The
+  counter is now read and written under a lock (`change`, `ctl`); `vnapctl sweep` marks a run
+  failed, and repeats it, when the client logs an event it could not send (PRD 10.9.11).
+
 ## 2026-11-30: reception gaps after the CAM timer restart
 
 - **Unexplained gaps:** the new identity's first CAM interval is at least the restart the

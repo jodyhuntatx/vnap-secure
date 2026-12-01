@@ -339,6 +339,10 @@ design ([PRD](../../Specs/VNAP-Secure-Simulation-Service-PRD.md#104-method), 10.
   whose samples have a gap of more than 2 s (`overhead.json` `cpu.settings.gap_s_max`) is
   marked failed (`sweep-error.txt`: host paused) and repeated on the next start; the analysis
   leaves such runs out and names them.
+- **Pseudonym client errors:** a run whose `pseudo-client.log` shows an event the client could
+  not send (a `change` or `ctl` error, `FAILED to publish`) made fewer changes than its policy
+  asks for; it is marked failed (`sweep-error.txt`: pseudonym client) and repeated on the next
+  start.
 
 ### Joint analysis
 
