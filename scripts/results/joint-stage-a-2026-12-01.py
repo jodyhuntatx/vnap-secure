@@ -387,18 +387,16 @@ def main(sweep_dir, first_dir, out=OUT):
           ("bullet", "The limits of PRD 10.9.8 apply: these are comparisons within the simulation, not recommendations "
                      "to manufacturers."),
           ("h1", "6. Recommendations"),
-          ("number", "Stage B with at most 5 policies from this frontier (PRD 10.9.5), proposed: the 2-vehicle mix zone "
-                     "with 3–13 s (the lowest stale share of any policy with silence, and the central result at 4 "
-                     "vehicles, so stage B continues from it; on 7 of the 9 frontiers, not on the exposure share alone, "
-                     "where the 6–12 s zone dominates it) and with 6–12 s (on 8 of 9); periodic changes every 10 s with "
-                     "3–13 s (the private end of the frontier at a lower cost than 6–12 s, which tracks less, 0.13 against "
-                     "0.18, but is silent 81 % of the time against 70 %; on 8 of 9; the one most likely to change with "
-                     "density); the dynamic mix zone with 6–12 s (the only dynamic policy on the frontier, on 7 of 9, but "
-                     "on it by a tracking difference of 0.01 from the 2-vehicle zone with 6–12 s, at twice its stale "
-                     "share: it may well drop off in stage B); periodic changes every 30 s without silence (the reference, "
-                     "on all 9). Left out: every 10 s with 6–12 s (on 8 of 9) and every 10 s without silence (on 5 of 9, "
-                     "tied with every 30 s). Choosing 5 of the 7 is a judgement the data do not settle: by robustness "
-                     "alone every 10 s with 6–12 s would replace the 2-vehicle zone with 3–13 s."),
+          ("number", "Stage B with 5 policies on or near this frontier (PRD 10.9.5), chosen for what a deployer could "
+                     "use: policies stale more than half the time left out (periodic every 10 s with silence, 70 and 81 % "
+                     "stale, a fifth to a third of the warnings delivered; no policy lies between 28 and 70 %), each change "
+                     "trigger once, and within a trigger the policy on the most of the 9 frontiers of 3.3. Periodic changes "
+                     "every 30 s without silence (the reference, on 9); the 2-vehicle mix zone with 6–12 s (8) and with "
+                     "3–13 s (7, the lowest stale share with silence); the dynamic mix zone with 6–12 s (7; H4 at every "
+                     "density); periodic changes every 30 s with 3–13 s (1, the simplest policy with silence; behind the "
+                     "2-vehicle zone with 3–13 s at 12 vehicles, which stage B tests at 4 and 8). An earlier count of "
+                     "frontiers alone took both periodic policies every 10 s with silence, which are hard to dominate but "
+                     "not usable; these criteria replace it (PRD 10.9.11)."),
           ("number", "Before a new station image, store a verified certificate before another thread can look it up, "
                      "and confirm the race of 3.8 inside the station."),
           ("number", "Tune the dynamic mix zone (radius, cooldown, vehicle count) in a later stage; at its defaults it "

@@ -25,6 +25,15 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-12-01: stage B policies chosen for practical use
+
+- **Stage B:** 5 policies on or near the frontier of the second stage A. Policies stale more
+  than half the time are left out (periodic every 10 s with silence); each change trigger is
+  in once, and within it the policy on the most sensitivity frontiers. Periodic every 30 s
+  without silence and with 3–13 s, the 2-vehicle mix zone with 6–12 s and with 3–13 s, and the
+  dynamic mix zone with 6–12 s. It replaces a draft made on judgement and a rule that counted
+  frontiers alone, which took policies hard to dominate but not usable (PRD 10.9.11).
+
 ## 2026-12-01: verification failures at start-up
 
 - **Start-up:** a receiver in its first 2 s on the air cannot yet verify digest-signed messages

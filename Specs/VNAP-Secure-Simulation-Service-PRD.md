@@ -23,7 +23,7 @@ Product requirements: multi-user web service and per-run PKI with butterfly cert
 | 0.6 | 2026-11-28 | after stage A: the frontier's dominance rule counts a difference within the noise on neither side (10.9.6); the hard limit counts a change made during a silence and silences back to back as one silent time (10.9.6); the pilot's frontier is the mix zone alone (10.9.9); the results of stage A and the policies proposed for stage B (10.9.10) |
 | 0.7 | 2026-11-28 | the 8-vehicle scenario `crossing-8` (10.9.2, 10.11); the open question whether the host carries 8 vehicles answered (10.14) |
 | 0.8 | 2026-11-28 | approved 2026-11-28: conflicts leave out oncoming vehicles, which the mobility model drove on one centreline, and lanes, turn arcs and footprint conflicts replace that model (10.6.4); with them gone a 4-vehicle run has too few real conflicts for the conflict exposure share, so stage A is redesigned and pre-registered (10.9.11): random start phases, the stale share and the conflict exposure share both in the frontier (10.9.3, 10.9.5, 10.9.6); 12 vehicles (`crossing-12`) and 10-minute runs, stage B at 4, 8 and 12 vehicles (10.9.2, 10.9.11); the conflict figures of 10.9.9 and 10.9.10 are superseded |
-| 0.9 | 2026-12-01 | the results of the second stage A, its hypotheses and the policies proposed for stage B (10.9.11); three amendments to its analysis during the runs, each dated (10.9.11) |
+| 0.9 | 2026-12-01 | the results of the second stage A, its hypotheses and the policies for stage B, chosen by criteria: practical policies only (stale at most half the time), each change trigger once, within it the most sensitivity frontiers (10.9.11); three amendments to its analysis during the runs, each dated (10.9.11) |
 
 ## 1. Summary
 
@@ -1307,21 +1307,41 @@ interval]:
 | H4 | not supported, at the default settings | the dynamic zone tracks 0.28 against 0.26 (3–13 s) at an exposure share of 39.1 against 34.5 % and twice the stale share; with 6–12 s 0.21 against 0.22 at 42.7 against 36.1 % |
 | H5 | stage B | |
 
-**Policies for stage B** (at most 5, 10.9.5), proposed:
+**Policies for stage B** (on or near the stage A frontier, at most 5, 10.9.5), chosen
+2026-12-01 before any stage B run. The aim is policies a deployer could choose among, tested
+across densities (H5), so the choice follows three criteria, each fixed before stage B:
 
-| Policy | Why |
-|---|---|
-| mix zone, 2 vehicles, 3–13 s | the lowest stale share of any policy with silence, and the central result at 4 vehicles, so stage B continues from it; on 7 of the 9 frontiers (not on the exposure share alone, where the 6–12 s zone dominates it, nor the guessing attacker's) |
-| mix zone, 2 vehicles, 6–12 s | on 8 of the 9 frontiers (all but the guessing attacker's) |
-| periodic 10 s, 3–13 s | the private end of the frontier at a lower cost than 6–12 s, which tracks less (0.13 against 0.18) but is silent 81 % of the time against 70 %; on 8 of 9; the one most likely to change with density |
-| dynamic mix zone, 6–12 s | the only dynamic policy on the frontier (7 of 9), but on it by a tracking difference of 0.01 from the 2-vehicle zone with 6–12 s (0.21 against 0.22), at twice its stale share; it may well drop off in stage B |
-| periodic 30 s, none | the reference without silence, on all 9 frontiers |
+- **Practicality first:** a policy that leaves vehicles stale more than half the time is left
+  out, as the hard limit leaves out one that loses warnings. This removes only periodic every
+  10 s with silence (69.5 and 80.8 % stale, 0.3 and 0.2 of warnings delivered, 17 to 20 conflicts
+  missed per run against 4 to 7 for the other policies with silence). No policy lies between
+  27.5 and 69.5 %, so any bound in that range leaves out the same two.
+- **Each mechanism once:** every change trigger with a practical policy on or near the frontier
+  is in stage B, so that H5 can be answered for each, and H4 at every density.
+- **Within a mechanism,** the policy on the most of the 9 frontiers of the sensitivity analysis
+  (the primary frontier and its 8 variants, 10.9.6).
 
-Left out: periodic every 10 s with 6–12 s (on 8 of 9, as many as with 3–13 s, but silent 81 %
-of the time) and without silence (tied with every 30 s, on 5 of 9). Choosing 5 of the 7 frontier
-policies is a judgement the data do not settle: by robustness alone, every 10 s with 6–12 s would
-replace the 2-vehicle mix zone with 3–13 s, which is kept for its stale share and for continuity
-with 4 vehicles.
+| Policy | Frontiers (of 9) | Why |
+|---|---|---|
+| periodic 30 s, none | 9 | the reference: a change without silence costs nothing on either safety measure and protects little (tracking 0.73) |
+| mix zone, 2 vehicles, 6–12 s | 8 | on the primary frontier, all but the guessing attacker's |
+| mix zone, 2 vehicles, 3–13 s | 7 | on the primary frontier, at the lowest stale share of any policy with silence (10.9 %) |
+| dynamic mix zone, 6–12 s | 7 | on the primary frontier; needs no map of where vehicles meet; H4 at every density |
+| periodic 30 s, 3–13 s | 1 (guessing attacker alone) | the simplest policy with silence, needing no zone. Near the frontier: at 12 vehicles the 2-vehicle mix zone with 3–13 s tracks less (0.26 against 0.28) at a lower stale share (10.9 against 24.3 %), the exposure share no different beyond chance. Stage B shows whether the mix zone keeps that lead at 4 and 8 vehicles, where fewer vehicles meet at the crossing |
+
+For periodic every 30 s with silence, 3–13 s and 6–12 s are on one frontier each; 3–13 s is taken
+for its lower stale share and exposure share and because it shares the silence of the 2-vehicle
+mix zone with 3–13 s, so the two compare directly. Left out: periodic every 10 s without
+silence (on 5 of 9, a second reference without silence), the 1-vehicle mix zone (on no frontier
+with silence; without it beyond the hard limit) and the dynamic mix zone with 3–13 s (worse than
+the 2-vehicle zone with 3–13 s on all three primary measures beyond chance).
+
+Two choices preceded this one on the same date, before any stage B run. A first draft, on
+judgement, kept periodic every 10 s with 3–13 s. A rule, the most sensitivity frontiers with a
+tie broken by the primary measures, then took both periodic policies every 10 s with silence
+and left out the dynamic mix zone. The count of frontiers favours the extremes of the trade-off,
+which are hard to dominate whether or not they are usable: it took policies that deliver a fifth
+to a third of the warnings. The criteria above replace both.
 
 **Examined: verification failures (2026-12-01).** 475 of 53.6 million receptions (9 per
 million) failed verification with `Signer_Certificate_Not_Found`, 5 of them in the baseline. A
