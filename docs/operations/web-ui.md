@@ -121,7 +121,9 @@ data runs keep, so runs stopped before them show them too, without the position 
   - *longest reception gap* and its mean;
   - *time information was stale*: the share of time the latest CAM of a vehicle was older
     than 1 s;
-  - *delivery ratio*: CAMs received against CAMs expected at the vehicle's usual rate;
+  - *delivery ratio*: CAMs received against CAMs expected at the vehicle's usual rate, counting
+    only gaps longer than 1 s (the longest CAM interval), since shorter ones are how CAMs are
+    spaced when a vehicle slows or turns;
   - *longest time followed*: the longest chain of pseudonyms the eavesdropper linked one to
     the next, in seconds and metres driven;
   - *position error during gaps*: the 95th percentile of the distance between the last

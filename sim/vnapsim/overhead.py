@@ -52,7 +52,7 @@ from . import cpu as cpu_time
 from . import guessing
 from . import receivers
 
-VERSION = 18
+VERSION = 19
 CONFLICT_WARMUP_S = 30.0   # conflicts in the first 30 s of the recording are left out (stations starting; PRD 10.9.6)
 STALE_S = 1.0          # the longest CAM interval of EN 302 637-2
 STALE_SENSITIVITY_S = (0.5, 2.0)   # the stale share again at these thresholds (PRD 10.9.6)
@@ -473,7 +473,9 @@ def analyse(results_dir):
         stale = sum(max(0.0, g - STALE_S) for g in held)
         stale_at = {str(th): sum(max(0.0, g - th) for g in held) for th in STALE_SENSITIVITY_S}
         window = (t_end - times[0] - lost) if len(times) > 1 else 0
-        missing = sum(max(0, round(g / median) - 1) for g in held) if median else 0
+        # a gap up to the longest CAM interval of EN 302 637-2 is how dynamic generation spaces CAMs (a vehicle
+        # slowing or turning sends less often), so only a longer one shows CAMs missing, at the usual rate
+        missing = sum(max(0, round(g / median) - 1) for g in held if g > STALE_S) if median else 0
         pool = (next((st.get("security") or {} for st in vehicles if st["name"] == name), {})).get("pseudonym_pool")
         refill = next((st["pseudonym"].get("refill") for st in vehicles if st["name"] == name), None)
         peak = (pool or 0) + ((refill or {}).get("added") or 0) if pool else None

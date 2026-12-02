@@ -144,6 +144,28 @@ class OverheadTest(unittest.TestCase):
         self.assertEqual(lane["gaps"], [[10.0, 13.0, "silent"]])
         self.assertEqual(lane["changes"], [[10.0, "linked correctly"]])
 
+    def test_dynamic_cam_intervals_are_not_missing_cams(self):
+        # car2's CAMs 0.4, 0.4 and 0.6 s apart (a vehicle slowing sends less often): the 0.6 s gaps are 1.5 usual
+        # intervals but within the longest CAM interval (1 s), so nothing is missing
+        d = results_dir()
+        with tarfile.open(os.path.join(d, "eavesdropper-logs.tar")) as tar:
+            frames = [json.loads(line) for line in tar.extractfile("logs/messages.jsonl")]
+        frames = [fr for fr in frames if fr["cert_digest"] not in ("b1", "b2")]
+        t, k = T0 + 0.5, 0
+        while t <= T0 + 30:
+            frames.append({"t": round(t, 3), "message": "CAM", "cert_digest": "b1" if t <= T0 + 11 else "b2",
+                           "length": 200, "signer": "digest", "cam_lat": 0.0, "cam_lon": 0.0,
+                           "cam_speed_mps": 10.0, "cam_heading_deg": 90.0})
+            t, k = t + (0.6 if k % 3 == 2 else 0.4), k + 1
+        frames.sort(key=lambda fr: fr["t"])
+        data = "".join(json.dumps(fr) + "\n" for fr in frames).encode()
+        with tarfile.open(os.path.join(d, "eavesdropper-logs.tar"), "w") as tar:
+            info = tarfile.TarInfo("logs/messages.jsonl")
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+        car2 = next(v for v in overhead.analyse(d)["vehicles"] if v["vehicle"] == "car2")
+        self.assertEqual((car2["cam_interval_ms_median"], car2["delivery_ratio"]), (400, 1.0))
+
     def test_without_an_eavesdropper_only_the_logs(self):
         r = overhead.analyse(results_dir(eavesdropper=False))
         self.assertIsNone(r["reference_receiver"])

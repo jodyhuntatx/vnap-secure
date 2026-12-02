@@ -236,7 +236,10 @@ def main(sweep_dir, first_dir, out=OUT):
               rows, [0.24, 0.1, 0.1, 0.1, 0.12, 0.1, 0.1, 0.14]))
     b.append(("p", "Per run, means over the seeds. Warnings: (warning, receiver) pairs after start-up and before the end "
                    "of the run; late means the first copy missed. Conflicts missed: conflicts that lay entirely in stale "
-                   "time. Longest followed: the longest time A0 followed one vehicle across its changes. Without silence "
+                   "time. Delivery ratio: CAMs received against those expected at the vehicle's usual rate, counting only gaps "
+                   "longer than 1 s, the longest CAM interval (from overhead.json version 19; before, the shorter gaps of a "
+                   "vehicle slowing or turning counted too, and the baseline read 0.97). Longest followed: the longest "
+                   "time A0 followed one vehicle across its changes. Without silence "
                    "every policy loses no warnings and misses no conflicts; the baseline's conflict exposure is "
                    f"{base['secondary']['conflict_exposure_s']['mean']:.0f} s a run."))
 
@@ -389,7 +392,7 @@ def main(sweep_dir, first_dir, out=OUT):
           ("h1", "6. Recommendations"),
           ("number", "Stage B with 5 policies on or near this frontier (PRD 10.9.5), chosen for what a deployer could "
                      "use: policies stale more than half the time left out (periodic every 10 s with silence, 70 and 81 % "
-                     "stale, a fifth to a third of the warnings delivered; no policy lies between 28 and 70 %), each change "
+                     "stale, 75 and 87 % of the warnings lost or late; no policy lies between 28 and 70 %), each change "
                      "trigger once, and within a trigger the policy on the most of the 9 frontiers of 3.3. Periodic changes "
                      "every 30 s without silence (the reference, on 9); the 2-vehicle mix zone with 6–12 s (8) and with "
                      "3–13 s (7, the lowest stale share with silence); the dynamic mix zone with 6–12 s (7; H4 at every "

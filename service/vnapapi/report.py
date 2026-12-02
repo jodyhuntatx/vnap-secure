@@ -388,7 +388,7 @@ def _cost_section(d, number):
         rows += [["Reception gap per change", f"mean {ms(s['gap_ms_mean'])}, longest {ms(s['gap_ms_max'])}"],
                  ["CAMs missing around changes", str(missing)],
                  ["Time information was stale", f"{pct(s['stale_share'])} (latest CAM of a vehicle older than {settings['stale_s']:g} s)"],
-                 ["Delivery ratio", f"{pct(s['delivery_ratio'])} of the CAMs expected at each vehicle's usual rate"]]
+                 ["Delivery ratio", f"{pct(s['delivery_ratio'])} of the CAMs expected at each vehicle's usual rate (a gap up to 1 s, the longest CAM interval, misses none)"]]
         if o.get("positions"):
             rows.append(["Position error during gaps", f"{s['pos_error_m_p95']} m (95th percentile, last known position), "
                                                        f"{s['pos_error_m_p95_extended']} m extended by speed and heading"])
