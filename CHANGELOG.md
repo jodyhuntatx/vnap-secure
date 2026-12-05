@@ -25,6 +25,20 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-12-05: stamped-late station logs with out-of-order lines; changes at the end of a run
+
+- **Station log stamped late:** the lines written during a host stall reach the log in a burst,
+  and the station's two output streams can be stamped slightly out of order there. A silent
+  period line stamped up to 0.5 s before the first line after the quiet stretch now also marks
+  the stretch as an outage; it had to come after it. One stage B run (12 vehicles, spread speeds,
+  2-vehicle mix zone, 6–12 s, seed 704) had its 30 s stall missed, and a warning sent in a
+  silence that began during it counted as 12 unexplained warnings; now an outage, and none.
+- **Changes at the end of a run:** a change whose silent period and two CAM intervals would
+  run past the station's last log line (the run stopped it) is marked `at_end` and not counted
+  as unexplained, as warnings already were. One stage B change (seed 712, periodic-30 without
+  silence, 0.5 s before the stop) had counted. Stage A2 unchanged, its frontier with it.
+  `overhead.json` version 21, with `at_end` per change and `at_end_changes` in the summary.
+
 ## 2026-12-04: unexplained gaps judged against the silence as the station ran it
 
 - **Unexplained gaps:** a change's gap is now allowed the silent period as the station ran it,

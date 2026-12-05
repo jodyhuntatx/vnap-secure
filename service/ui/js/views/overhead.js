@@ -163,9 +163,9 @@ function changesTable(changes, short, recv) {
     ["Silent", "the silent period the vehicle logged after this change", (c) => c.silent_ms, (c) => (c.silent_ms ? `${c.silent_ms} ms` : "–")],
     ...(recv ? [["Gap", "last CAM under the old pseudonym to the first under the new one", (c) => c.gap_ms ?? -1, (c) => (c.gap_ms === null ? "–" : `${c.gap_ms} ms`)],
       ["CAMs missing", "CAMs the vehicle would have sent in the gap at its usual rate", (c) => c.cams_missing ?? -1, (c) => c.cams_missing ?? "–"],
-      ["Explained", "does the silent period plus two CAM intervals explain the gap? outage: the receiver or the host caused it",
-        (c) => (c.outage ? 2 : c.explained === false ? 1 : 0),
-        (c) => (c.outage ? badge("outage", "warn") : c.explained === false ? badge(`+${c.excess_ms} ms`, "bad") : c.explained ? "yes" : "–")],
+      ["Explained", "does the silent period plus two CAM intervals explain the gap? outage: the receiver or the host caused it; at end: the run stopped first",
+        (c) => (c.outage ? 2 : c.at_end ? 3 : c.explained === false ? 1 : 0),
+        (c) => (c.outage ? badge("outage", "warn") : c.at_end ? badge("at end", "warn") : c.explained === false ? badge(`+${c.excess_ms} ms`, "bad") : c.explained ? "yes" : "–")],
       ...(changes.some((c) => c.pos_error_m_max !== null && c.pos_error_m_max !== undefined)
         ? [["Position error", "largest error of the last known position during the gap (extended by speed and heading)",
           (c) => c.pos_error_m_max ?? -1, (c) => (c.pos_error_m_max === null ? "–" : `${c.pos_error_m_max} m (${c.pos_error_m_max_extended} m)`)]] : []),

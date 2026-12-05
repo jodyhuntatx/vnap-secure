@@ -52,7 +52,7 @@ from . import cpu as cpu_time
 from . import guessing
 from . import receivers
 
-VERSION = 20
+VERSION = 21
 CONFLICT_WARMUP_S = 30.0   # conflicts in the first 30 s of the recording are left out (stations starting; PRD 10.9.6)
 STALE_S = 1.0          # the longest CAM interval of EN 302 637-2
 STALE_SENSITIVITY_S = (0.5, 2.0)   # the stale share again at these thresholds (PRD 10.9.6)
@@ -112,7 +112,8 @@ def read_station_log(path):
     """The pseudonym history of one station: start certificate, changes, rejections, silent periods (with
     the time logged as over), the CAM timer's new phases, and the gaps in its log longer than STALL_S (for
     lagged_logs)."""
-    out = {"start": None, "changes": [], "rejected": 0, "silent": [], "silent_end": [], "phase": [], "log_gaps": []}
+    out = {"start": None, "changes": [], "rejected": 0, "silent": [], "silent_end": [], "phase": [], "log_gaps": [],
+           "last_line": None}
     last = None
     with open(path, errors="replace") as f:
         for line in f:
@@ -135,6 +136,7 @@ def read_station_log(path):
                 out["silent_end"].append(t)
             elif m := RE_IDC_PHASE.search(line):
                 out["phase"].append({"t": t, "ms": int(m[1])})
+    out["last_line"] = last
     return out
 
 
@@ -157,8 +159,10 @@ def lagged_logs(history):
                 continue
             if any(s["t"] < t <= end for t in starts):
                 continue   # restarted by the next change
+            # in the burst: the station's two output streams can be stamped slightly out of order, so the
+            # silent period line may come just before the first line after the quiet stretch
             gap = next((g for g in hist.get("log_gaps", []) if g[1] - g[0] >= LOG_STALL_S
-                        and 0 <= s["t"] - g[1] <= BURST_S), None)
+                        and abs(s["t"] - g[1]) <= BURST_S), None)
             if gap:
                 found.append((gap[0], end))
     return found
@@ -426,6 +430,10 @@ def analyse(results_dir):
             excess = (round(gap * 1000) - silent - round(around * 1000)
                       if gap is not None and median else None)
             outage = gap is not None and (in_outage(old_last, new_first) or in_outage(c["t"], c["t"]))
+            # at the end: the run stopped the station (its last log line) before the gap's causes had run
+            # their course; what came after, if anything, says nothing about the change (as for warnings)
+            at_end = (gap is not None and excess is not None and hist.get("last_line") is not None
+                      and old_last + (silent + around * 1000 + TOLERANCE_MS) / 1000 > hist["last_line"])
             during = errors[bisect.bisect_left(err_times, old_last):bisect.bisect_right(err_times, new_first)] \
                 if gap is not None else []
             gap_errors += during
@@ -434,9 +442,9 @@ def analyse(results_dir):
                    "silent_logged_ms": c.get("silent_logged_ms"),
                    "gap_ms": None if gap is None else round(gap * 1000),
                    "cams_missing": None if gap is None or not median else max(0, round(gap / median) - 1),
-                   "explained": None if excess is None else (excess <= TOLERANCE_MS or outage),
+                   "explained": None if excess is None else (excess <= TOLERANCE_MS or outage or at_end),
                    "excess_ms": excess if excess is not None and excess > TOLERANCE_MS else None,
-                   "outage": outage,
+                   "outage": outage, "at_end": at_end,
                    "pos_error_m_max": r1(max((e[1] for e in during), default=None)) if during else None,
                    "pos_error_m_max_extended": r1(max((e[2] for e in during), default=None)) if during else None,
                    # the old entry outlives the change in a neighbour table until its timeout; it overlaps the new
@@ -605,6 +613,7 @@ def analyse(results_dir):
             "gap_ms_max": max((c["gap_ms"] for c in clean), default=None),
             "unexplained": sum(1 for c in measured if c["explained"] is False),
             "outage_changes": len(measured) - len(clean),
+            "at_end_changes": sum(1 for c in measured if c["at_end"]),
             "stale_share": r3(statistics.mean(shares)) if shares else None,
             **{f"stale_share_{str(th).replace('.', '_')}": r3(statistics.mean(v["stale_share_at"][str(th)] for v in per_vehicle
                                                                               if v.get("stale_share_at")))
@@ -753,7 +762,7 @@ def format_text(result):
         lines.append(f"  outage {o['from']} s to {o['to']} s ({o['s']} s), seen by {', '.join(o['seen_by'])}")
     for c in result["changes"]:
         gap = "-" if c["gap_ms"] is None else f"{c['gap_ms']} ms"
-        note = " outage" if c["outage"] else (f" UNEXPLAINED +{c['excess_ms']} ms" if c["explained"] is False else "")
+        note = " outage" if c["outage"] else " at end" if c["at_end"] else (f" UNEXPLAINED +{c['excess_ms']} ms" if c["explained"] is False else "")
         lines.append(f"  {c['t'] if c['t'] is not None else '-':>8} s  {c['vehicle']:<12} silent {c['silent_ms']:>5} ms  "
                      f"gap {gap:>8}  missing {c['cams_missing'] if c['cams_missing'] is not None else '-'}  {c['outcome']}"
                      + (f" ({c['technique']})" if c["technique"] else "") + note)

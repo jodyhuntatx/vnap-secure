@@ -458,6 +458,8 @@ def _cost_section(d, number):
         def explained(c):
             if c.get("outage"):
                 return "outage"
+            if c.get("at_end"):
+                return "at end"
             return "-" if c.get("explained") is None else "yes" if c["explained"] else f"no: {c['excess_ms']} ms longer"
         longest = sorted(measured, key=lambda c: -c["gap_ms"])[:5]
         b.append(("h2", f"{number}.3 Longest gaps"))

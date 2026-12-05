@@ -44,10 +44,10 @@ def results_dir(silent_ms=0, eavesdropper=True, lose=None, outage=None, position
         json.dump({"stations": stations}, f)
     logs = {
         "car1": [(T0 - 1, "[PSEUDONYM] v3 pool of 8 certificate(s), changed on events only, starting at index 0 (certificate=a1)"),
-                 (T0 + 10, "[PSEUDONYM] changed pool index 0 -> 1 (of 8), certificate=a2")]
+                 (T0 + 10, "[PSEUDONYM] changed pool index 0 -> 1 (of 8), certificate=a2"), (T0 + 30, "stopping")]
         + ([(T0 + 9.99999, f"[IDCHANGE] silent period {silent_ms} ms")] if silent_ms else []),   # as socktap: just before
         "car2": [(T0 - 1, "[PSEUDONYM] v3 pool of 8 certificate(s), changed on events only, starting at index 0 (certificate=b1)"),
-                 (T0 + 11, "[PSEUDONYM] changed pool index 0 -> 1 (of 8), certificate=b2")],
+                 (T0 + 11, "[PSEUDONYM] changed pool index 0 -> 1 (of 8), certificate=b2"), (T0 + 30, "stopping")],
     }
     for name, lines in logs.items():
         with open(os.path.join(d, f"{name}.log"), "w") as f:
@@ -204,11 +204,28 @@ class OverheadTest(unittest.TestCase):
             with open(os.path.join(d, "car1.log"), "a") as f:
                 f.writelines(f"{stamp(T0 + t)} [COUNTERS] {{}}\n" for t in (10.5, 11.0, 11.5, 12.0, 12.5) if counters)
                 f.write(f"{stamp(T0 + 12.9)} [IDCHANGE] silent period over, 3 frame(s) suppressed\n")
+            with open(os.path.join(d, "car1.log")) as f:
+                lines = sorted(f)
+            with open(os.path.join(d, "car1.log"), "w") as f:
+                f.writelines(lines)
             return next(c for c in overhead.analyse(d)["changes"] if c["vehicle"] == "car1")
         c1 = run(counters=True)
         self.assertEqual((c1["gap_ms"], c1["silent_ms"], c1["silent_logged_ms"], c1["explained"]), (4000, 1000, 2900, True))
         c1 = run(counters=False)
         self.assertEqual((c1["silent_logged_ms"], c1["explained"], c1["excess_ms"]), (None, False, 1000))
+
+    def test_a_gap_cut_off_by_the_end_of_the_run(self):
+        # car1 lost 3 CAMs after its change at 10 s, but the run stopped it at 10.5 s (its last log line):
+        # not unexplained, at the end
+        d = results_dir(lose=3)
+        with open(os.path.join(d, "car1.log")) as f:
+            lines = [line for line in f if "stopping" not in line]
+        with open(os.path.join(d, "car1.log"), "w") as f:
+            f.writelines(lines + [f"{stamp(T0 + 10.5)} stopping\n"])
+        r = overhead.analyse(d)
+        c1 = next(c for c in r["changes"] if c["vehicle"] == "car1")
+        self.assertEqual((c1["gap_ms"], c1["at_end"], c1["explained"]), (4000, True, True))
+        self.assertEqual((r["summary"]["unexplained"], r["summary"]["at_end_changes"]), (0, 1))
 
     def test_ghost_time_and_history_lost(self):
         c1 = next(c for c in overhead.analyse(results_dir())["changes"] if c["vehicle"] == "car1")
@@ -237,6 +254,16 @@ class OverheadTest(unittest.TestCase):
         r = overhead.analyse(d)
         self.assertEqual([(o["from"], o["to"], o["seen_by"]) for o in r["outages"]], [(5.0, 12.001, ["station log"])])
         self.assertEqual(overhead.analyse(results_dir(silent_ms=2000))["outages"], [])   # a silence logged in time
+        # the burst's lines from the station's two output streams slightly out of order: the silent period
+        # line stamped just before the first line after the quiet stretch
+        with open(os.path.join(d, "car2.log"), "w") as f:
+            f.writelines(f"{stamp(T0 + t)} {text}\n" for t, text in [
+                (-1, "[PSEUDONYM] v3 pool of 8 certificate(s), changed on events only, starting at index 0 (certificate=b1)"),
+                (5, "[COUNTERS] {}"), (12.0002, "Enable application 'cam'..."),
+                (12.0001, "[PSEUDONYM] changed pool index 0 -> 1 (of 8), certificate=b2"),
+                (12.0001, "[IDCHANGE] silent period 4000 ms"), (12.001, "[IDCHANGE] silent period over, 4 frame(s) suppressed")])
+        r = overhead.analyse(d)
+        self.assertEqual([(o["from"], o["to"], o["seen_by"]) for o in r["outages"]], [(5.0, 12.001, ["station log"])])
 
     def test_changes_close_together_each_take_their_own_silence(self):
         # after a stall two queued changes 0.1 s apart, each logged with its silent period just before it
