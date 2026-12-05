@@ -25,6 +25,14 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-12-05: stage B results
+
+- **Stage B:** 432 runs, 2026-12-01 to 12-05, 5 policies and the baseline at 4, 8 and 12
+  vehicles with equal and spread speeds. Frontier per condition, hypotheses and the stage A
+  condition repeated on new seeds in PRD 10.9.12; test summary
+  `results/joint-stage-b-2026-12-05.docx` (`scripts/results/joint-stage-b-2026-12-05.py`).
+- **PRD draft 0.10;** its header now names the current draft (it still said 0.8).
+
 ## 2026-12-05: stamped-late station logs with out-of-order lines; changes at the end of a run
 
 - **Station log stamped late:** the lines written during a host stall reach the log in a burst,
