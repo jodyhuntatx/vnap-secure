@@ -1264,7 +1264,8 @@ with the same seeds (732 and 720 changes, no client errors, no unexplained warni
 unchanged, and every frontier policy meets the precision targets, so no seeds are added.
 
 **Results (2026-12-01).** 192 runs on `vnap:r2-p22`, `overhead.json` version 18 (19 from
-2026-12-02 changes only the delivery ratio, 10.6.1), 12 seeds, no
+2026-12-02 changes only the delivery ratio, 10.6.1; 20 from 2026-12-04 only which change gaps count
+as unexplained), 12 seeds, no
 seeds added (every frontier policy within the precision targets). Every cell had 331 to 338
 encounters, so the conflict exposure share is in the frontier. Test summary:
 [`results/joint-stage-a-2026-12-01.docx`](../results/joint-stage-a-2026-12-01.docx), with every

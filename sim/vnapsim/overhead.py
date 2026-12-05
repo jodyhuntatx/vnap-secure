@@ -52,7 +52,7 @@ from . import cpu as cpu_time
 from . import guessing
 from . import receivers
 
-VERSION = 19
+VERSION = 20
 CONFLICT_WARMUP_S = 30.0   # conflicts in the first 30 s of the recording are left out (stations starting; PRD 10.9.6)
 STALE_S = 1.0          # the longest CAM interval of EN 302 637-2
 STALE_SENSITIVITY_S = (0.5, 2.0)   # the stale share again at these thresholds (PRD 10.9.6)
@@ -354,6 +354,13 @@ def analyse(results_dir):
         for c, after in zip(changes, [c["t"] for c in changes[1:]] + [float("inf")]):
             c["phase"] = next(((p["t"] - c["t"], p["ms"]) for p in hist.get("phase", [])
                                if p["t"] is not None and c["t"] <= p["t"] < min(after, c["t"] + 2.0)), None)
+            # the silent period as the station ran it: logged as over, before the next change. A scheduling
+            # delay can end it later than drawn; a line stamped late by a log stall (its log quiet longer than
+            # the counters' second plus BURST_S, then a burst) says nothing
+            end = next((t for t in hist.get("silent_end", []) if t is not None and c["t"] <= t < after), None)
+            stamped_late = end is not None and any(g[0] < end <= g[1] + BURST_S and g[1] - g[0] > STALL_S + BURST_S
+                                                   for g in hist.get("log_gaps", []))
+            c["silent_logged_ms"] = round((end - c["t"]) * 1000) if end is not None and not stamped_late else None
     silent_windows = {name: [(c["t"], c["t"] + c["silent_ms"] / 1000 + 2 * STALE_S) for c in hist["changes"] if c["t"]]
                       for name, hist in history.items()}
     outages = find_outages(frames or [], owner, silent_windows, ticks, lagged_logs(history))
@@ -414,7 +421,9 @@ def analyse(results_dir):
             restart = c["phase"][0] + c["phase"][1] / 1000 if c.get("phase") else 0
             around = (max(median, old_t[-1] - old_t[-2] if len(old_t) > 1 else 0)
                       + max(median, new_t[1] - new_t[0] if len(new_t) > 1 else 0, restart)) if median else None
-            excess = (round(gap * 1000) - c["silent_ms"] - round(around * 1000)
+            # the silent period: as drawn, or as the station ran it if longer (it ended late)
+            silent = max(c["silent_ms"], c.get("silent_logged_ms") or 0)
+            excess = (round(gap * 1000) - silent - round(around * 1000)
                       if gap is not None and median else None)
             outage = gap is not None and (in_outage(old_last, new_first) or in_outage(c["t"], c["t"]))
             during = errors[bisect.bisect_left(err_times, old_last):bisect.bisect_right(err_times, new_first)] \
@@ -422,6 +431,7 @@ def analyse(results_dir):
             gap_errors += during
             rec = {"vehicle": name, "t": rel(c["t"]),
                    "old": previous, "new": c["cert"], "silent_ms": c["silent_ms"],
+                   "silent_logged_ms": c.get("silent_logged_ms"),
                    "gap_ms": None if gap is None else round(gap * 1000),
                    "cams_missing": None if gap is None or not median else max(0, round(gap / median) - 1),
                    "explained": None if excess is None else (excess <= TOLERANCE_MS or outage),

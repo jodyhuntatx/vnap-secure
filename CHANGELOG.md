@@ -25,6 +25,17 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-12-04: unexplained gaps judged against the silence as the station ran it
+
+- **Unexplained gaps:** a change's gap is now allowed the silent period as the station ran it,
+  from the change to its "silent period over" line, where that is longer than the period drawn
+  (and the line was not stamped late by a log stall). Stations end their silence a median
+  150 ms after the drawn length, 350 ms at the 90th percentile and up to 0.87 s, so a few
+  changes counted as unexplained: 2 of 21,500 changes with silence in the stage B runs so far.
+  None remain; the stage A2 count (1, a change without silence) is unchanged. The stale share
+  and conflict exposure come from the CAMs heard and already included the longer silences.
+  `overhead.json` version 20, with `silent_logged_ms` per change.
+
 ## 2026-12-02: delivery ratio counts only gaps longer than 1 s
 
 - **Delivery ratio:** CAMs count as missing only in a gap longer than 1 s, the longest CAM

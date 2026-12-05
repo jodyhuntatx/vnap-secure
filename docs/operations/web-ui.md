@@ -138,7 +138,7 @@ data runs keep, so runs stopped before them show them too, without the position 
   - time, vehicle and logged silent period;
   - reception gap (last CAM under the old pseudonym to the first under the new one) and the
     CAMs missing in it;
-  - *Explained*: "yes" when the silent period plus two CAM intervals (those at the change, each at least the median, the second at least the station's logged CAM timer restart) explain the gap, the
+  - *Explained*: "yes" when the silent period (as drawn, or as logged by the station if it ended later) plus two CAM intervals (those at the change, each at least the median, the second at least the station's logged CAM timer restart) explain the gap, the
     excess when they do not, *outage* when the host or receiver caused it;
   - the largest position error during the gap (last known and extended);
   - *History lost*: the time and CAMs under the old pseudonym that a receiver can no longer

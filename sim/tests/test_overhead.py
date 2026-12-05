@@ -195,6 +195,21 @@ class OverheadTest(unittest.TestCase):
         c1 = next(c for c in overhead.analyse(d)["changes"] if c["vehicle"] == "car1")
         self.assertEqual((c1["gap_ms"], c1["explained"]), (3000, True))   # 1 s + 1.8 s + 0.99 s
 
+    def test_a_silence_that_ended_late_explains_a_gap(self):
+        # car1 drew 1000 ms of silence but logged it as over 2.9 s after its change, and lost 3 CAMs: 4 s,
+        # 1 s over the silence as drawn plus two intervals; within the silence as run plus two intervals.
+        # Without its counters lines every second the log was quiet before the line: stamped late, not used
+        def run(counters):
+            d = results_dir(silent_ms=1000, lose=3)
+            with open(os.path.join(d, "car1.log"), "a") as f:
+                f.writelines(f"{stamp(T0 + t)} [COUNTERS] {{}}\n" for t in (10.5, 11.0, 11.5, 12.0, 12.5) if counters)
+                f.write(f"{stamp(T0 + 12.9)} [IDCHANGE] silent period over, 3 frame(s) suppressed\n")
+            return next(c for c in overhead.analyse(d)["changes"] if c["vehicle"] == "car1")
+        c1 = run(counters=True)
+        self.assertEqual((c1["gap_ms"], c1["silent_ms"], c1["silent_logged_ms"], c1["explained"]), (4000, 1000, 2900, True))
+        c1 = run(counters=False)
+        self.assertEqual((c1["silent_logged_ms"], c1["explained"], c1["excess_ms"]), (None, False, 1000))
+
     def test_ghost_time_and_history_lost(self):
         c1 = next(c for c in overhead.analyse(results_dir())["changes"] if c["vehicle"] == "car1")
         self.assertEqual((c1["ghost_ms"], c1["history_s"], c1["history_cams"]), (100, 10.0, 11))   # 1.1 s timeout, 1 s gap
