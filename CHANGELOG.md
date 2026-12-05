@@ -25,6 +25,15 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-12-05: stage C plan
+
+- **Stage C plan:** short silent periods (0.5–1, 1–2, 2–3 s) for the 2-vehicle mix zone and
+  periodic changes every 30 s, at 12 vehicles with spread speeds: 84 new runs, with stage B's 60
+  runs of that condition reused. Hypotheses and a decision rule fixed before any run (PRD 10.9.13,
+  draft 0.11); `sim/sweeps/joint-stage-c.toml`. Approved and started 2026-12-05.
+- **Documentation PDF:** a Papers part, for `Papers/vnc-paper-outline.md`; the build had
+  failed since that file was added.
+
 ## 2026-12-05: stage B results
 
 - **Stage B:** 432 runs, 2026-12-01 to 12-05, 5 policies and the baseline at 4, 8 and 12

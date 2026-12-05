@@ -1,0 +1,56 @@
+# Stage C of the joint experiment (PRD 10.9.13): silent periods shorter than stage A and B's, at
+# the one condition where the conflict exposure share counts (12 vehicles, spread speeds). Does a
+# silence under 2 s, the bound Lefevre et al. (IEEE VNC 2013) give for intersection collision
+# avoidance, still bring tracking to the guessing level?
+# New: the 2-vehicle mix zone without silence and with 0.5-1, 1-2 and 2-3 s, and periodic changes
+# every 30 s with the same three: 7 cells x 12 seeds = 84 runs, about 16 hours.
+# Reused: the baseline and the 4 cells below that stage B ran with the same settings and seeds
+# (~/vnap-sweeps/joint-stage-b/v12-spread). Hard-link them into the stage C directory before the
+# first run; the sweep then skips them (a run with sweep-run.json is not run again):
+#   mkdir -p <dir>/v12-spread && for c in baseline trigger-periodic-30_silence-none \
+#     trigger-periodic-30_silence-3-13 trigger-mixzone-min2_silence-3-13 trigger-mixzone-min2_silence-6-12; do
+#     cp -al ~/vnap-sweeps/joint-stage-b/v12-spread/$c <dir>/v12-spread/; done
+#   ../vnapctl sweep <dir> --plan sweeps/joint-stage-c.toml   (resumes where it stopped)
+#   ../vnapctl frontier <dir>
+# Everything else is held as in stage B (joint-stage-b.toml, group v12-spread): change it there and here
+# together, or the reused cells no longer compare.
+description = "joint experiment stage C: short silent periods (0.5 to 3 s), 2-vehicle mix zone and periodic 30 s, 12 vehicles at spread speeds, 10 min"
+duration_s = 600
+seeds = [701, 702, 703, 704, 705, 706, 707, 708, 709, 710, 711, 712]
+set = ["image=vnap:r2-p22",
+       "probe.interval_s=10.0",
+       'control.start_phase="random"',
+       'control.client.phase="random"',
+       'check.expect=["eavesdropper.decode_errors==0"]']
+
+[[group]]
+# 12 vehicles, spread speeds, 30 to 50 km/h (stage B's v12-spread, the second stage A's speeds)
+name = "v12-spread"
+scenario = "crossing-12"
+baseline = ["control.mix_zones=[]"]
+set = ["stations.obu1.mobility.speed_kmh=30", "stations.obu2.mobility.speed_kmh=32",
+       "stations.obu3.mobility.speed_kmh=34", "stations.obu4.mobility.speed_kmh=35",
+       "stations.obu5.mobility.speed_kmh=37", "stations.obu6.mobility.speed_kmh=39",
+       "stations.obu7.mobility.speed_kmh=41", "stations.obu8.mobility.speed_kmh=43",
+       "stations.obu9.mobility.speed_kmh=45", "stations.obu10.mobility.speed_kmh=46",
+       "stations.obu11.mobility.speed_kmh=48", "stations.obu12.mobility.speed_kmh=50"]
+cells = [# new in stage C
+         "trigger-mixzone-min2_silence-none", "trigger-mixzone-min2_silence-0.5-1",
+         "trigger-mixzone-min2_silence-1-2", "trigger-mixzone-min2_silence-2-3",
+         "trigger-periodic-30_silence-0.5-1", "trigger-periodic-30_silence-1-2",
+         "trigger-periodic-30_silence-2-3",
+         # reused from stage B
+         "trigger-periodic-30_silence-none", "trigger-periodic-30_silence-3-13",
+         "trigger-mixzone-min2_silence-3-13", "trigger-mixzone-min2_silence-6-12"]
+
+[group.factors.trigger]
+"periodic-30" = ["control.mix_zones=[]", 'control.client.mode="periodic"', "control.client.interval=30"]
+"mixzone-min2" = ["control.mix_zones.crossing.min_vehicles=2"]
+
+[group.factors.silence]
+none = ["defaults.pseudonyms.silent_min_ms=0", "defaults.pseudonyms.silent_max_ms=0"]
+"0.5-1" = ["defaults.pseudonyms.silent_min_ms=500", "defaults.pseudonyms.silent_max_ms=1000"]
+"1-2" = ["defaults.pseudonyms.silent_min_ms=1000", "defaults.pseudonyms.silent_max_ms=2000"]
+"2-3" = ["defaults.pseudonyms.silent_min_ms=2000", "defaults.pseudonyms.silent_max_ms=3000"]
+"3-13" = ["defaults.pseudonyms.silent_min_ms=3000", "defaults.pseudonyms.silent_max_ms=13000"]
+"6-12" = ["defaults.pseudonyms.silent_min_ms=6000", "defaults.pseudonyms.silent_max_ms=12000"]

@@ -44,6 +44,7 @@ PARTS = [
                    "docs/patches/pseudonym-and-id-change.md", "docs/patches/certificate-refill.md",
                    "docs/patches/mobility-and-cam.md", "docs/patches/operation-counters.md"]),
     ("Results", ["results/README.md"]),
+    ("Papers", ["Papers/vnc-paper-outline.md"]),
     ("Appendix", ["CHANGELOG.md", "sim/images/eavesdropper/asn1/README.md"]),
     ("Specifications", ["Specs/VNAP-Secure-Simulation-Service-PRD.md"]),
 ]
