@@ -1,8 +1,8 @@
 # Pseudonym Change Policies for V2X: Privacy against Safety (VNC paper outline)
 
-Dec 5, 2026 · @Jody Hunt
+Dec 6, 2026 · @Jody Hunt
 
-The paper's claim: of the policies tested, a mix zone that waits for 2 vehicles, with a 3–13 s silent period, is the one candidate on the privacy–safety frontier at every density, and it beats periodic changes with the same silence everywhere. Its cost is silence where vehicles meet.
+The paper's claim: a pseudonym change without silence protects little, and silence buys privacy along a curve, not at a threshold. In a mix zone that waits for 2 vehicles, tracking falls from 0.76 without silence to 0.63 at 1–2 s and 0.27 at 3–13 s, while the safety cost stays small up to 3 s and then rises steeply. The results support no single policy; they give the trade-off, and the mix zone beats periodic changes at every silence.
 
 ## Title and abstract
 
@@ -10,7 +10,7 @@ Working title: **Where Silence Costs: Pseudonym Change Policies on the Privacy�
 
 Draft abstract (about 150 words):
 
-> Pseudonym changes protect a vehicle's location privacy only if an eavesdropper cannot link the old identity to the new one, and silent periods help at the cost of stale information for neighbours. We compare 15 pseudonym change policies on both sides at once, on a testbed of real ETSI ITS stations (Vanetza) with a per-run PKI and an eavesdropper replaying recorded CAMs. Privacy is tracking success against the stronger of a position-and-timing attacker and a guessing attacker; safety is the stale share and a new conflict exposure share, the share of near-conflict time in which a vehicle's information about the other is stale. A frontier rule with paired bootstrap tests, fixed before the runs, screens the policies at 12 vehicles (192 runs) and tests five across 4, 8 and 12 vehicles (432 runs). A mix zone waiting for 2 vehicles with 3–13 s silence is on the frontier everywhere and dominates periodic changes with the same silence, but its silence falls where vehicles meet.
+> Pseudonym changes protect a vehicle's location privacy only if an eavesdropper cannot link the old identity to the new one, and silent periods help at the cost of stale information for neighbours. We compare pseudonym change policies on both sides at once, on a testbed of real ETSI ITS stations (Vanetza) with a per-run PKI and an eavesdropper replaying recorded CAMs. Privacy is tracking success against the stronger of a position-and-timing attacker and a guessing attacker; safety is the stale share and a new conflict exposure share, the share of near-conflict time in which a vehicle's information about the other is stale. A frontier rule with paired bootstrap tests, fixed before the runs, screens 15 policies at 12 vehicles, tests five across 4, 8 and 12 vehicles, and maps silences from 0.5 to 12 s (708 runs). Without silence an attacker follows three changes in four. A mix zone waiting for 2 vehicles dominates periodic changes at every silence; along the silence, tracking falls from 0.76 to 0.22 while the safety cost stays small below 3 s and then rises steeply.
 
 ## I. Introduction
 
@@ -22,13 +22,13 @@ The introduction argues that pseudonym change policies are usually judged on pri
 - **Contributions** (one bullet each in the paper):
   1. A safety measure for pseudonym silence: the conflict exposure share, from true footprints and the CAMs actually heard.
   2. A frontier comparison of 15 policies with a dominance rule on paired bootstrap intervals, fixed in advance.
-  3. Results across 4, 8 and 12 vehicles: the 2-vehicle mix zone with 3–13 s is the one candidate at every density; periodic changes with silence are dominated everywhere.
+  3. Results across 4, 8 and 12 vehicles and silences of 0.5 to 12 s: the 2-vehicle mix zone beats periodic changes at every density and every silence, and tracking and safety cost form a curve along the silence on which no single policy is best.
   4. A testbed of unmodified ETSI stations (Vanetza) with real signing, a per-run PKI with butterfly key expansion, and a replaying eavesdropper.
 - **Paper map.** One sentence on sections II to VIII.
 
 ## II. Related work
 
-Prior work defines the policies and measures privacy well; the safety side is measured rarely, and never on a frontier with the privacy side. All nine references were checked against publisher metadata (Crossref) or the authors' repositories on 2026-12-05; the closest prior work, Lefevre et al., argues that silence longer than about 2 s hurts intersection collision avoidance, and the paper must answer it.
+Prior work defines the policies and measures privacy well; the safety side is measured rarely, and never on a frontier with the privacy side. All nine references were checked against publisher metadata (Crossref) or the authors' repositories on 2026-12-05; the closest prior work, Lefevre et al., argues that silence longer than about 2 s hurts intersection collision avoidance, and the paper answers it with silences of 0.5 to 3 s.
 
 | Reference | What it contributes | How this paper differs |
 | --- | --- | --- |
@@ -36,13 +36,13 @@ Prior work defines the policies and measures privacy well; the safety side is me
 | A. Boualouache, S.-M. Senouci, S. Moussaoui, "A survey on pseudonym changing strategies for vehicular ad-hoc networks," IEEE Commun. Surveys Tuts., vol. 20, no. 1, pp. 770–790, 2018, [doi:10.1109/COMST.2017.2771522](https://arxiv.org/abs/1704.00679) | change strategies classified, with their strengths and costs; an effective strategy is called an open issue | measures the strategies' safety cost on the same runs as their privacy |
 | A. R. Beresford, F. Stajano, "Location privacy in pervasive computing," IEEE Pervasive Comput., vol. 2, no. 1, pp. 46–55, 2003, [doi:10.1109/MPRV.2003.1186725](https://www.cl.cam.ac.uk/~arb33/papers/BeresfordStajano-LocationPrivacy-IEEEPervasive2003.pdf) | the mix zone and anonymity metrics for it | mix zones at a crossing, triggered by vehicles meeting |
 | J. Freudiger, M. Raya, M. Felegyhazi, P. Papadimitratos, J.-P. Hubaux, "Mix-zones for location privacy in vehicular networks," WiN-ITS, Vancouver, Aug. 2007, [EPFL](https://infoscience.epfl.ch/record/109437) | cryptographic mix zones at intersections: messages encrypted with a key from an RSU inside the zone | our zones use silence, not encryption, so their safety cost can be measured |
-| L. Huang, K. Matsuura, H. Yamane, K. Sezaki, "Enhancing wireless location privacy using silent period," IEEE WCNC 2005, pp. 1187–1192, [doi:10.1109/WCNC.2005.1424677](https://doi.org/10.1109/WCNC.2005.1424677) | the silent period, a constant part against spatial and a variable part against temporal linking | silence measured as stale time and conflict exposure; 3–13 and 6–12 s |
+| L. Huang, K. Matsuura, H. Yamane, K. Sezaki, "Enhancing wireless location privacy using silent period," IEEE WCNC 2005, pp. 1187–1192, [doi:10.1109/WCNC.2005.1424677](https://doi.org/10.1109/WCNC.2005.1424677) | the silent period, a constant part against spatial and a variable part against temporal linking | silence measured as stale time and conflict exposure, from 0.5 to 12 s |
 | L. Buttyán, T. Holczer, I. Vajda, "On the effectiveness of changing pseudonyms to provide location privacy in VANETs," ESAS 2007, LNCS 4572, [doi:10.1007/978-3-540-73275-4\_10](https://doi.org/10.1007/978-3-540-73275-4_10) | privacy against adversary strength, with unobserved areas acting as mix zones | our attacker covers the whole crossing: the strong-adversary end |
 | B. Wiedersheim, Z. Ma, F. Kargl, P. Papadimitratos, "Privacy in inter-vehicular networks: why simple pseudonym change is not enough," WONS 2010, pp. 176–183, [doi:10.1109/WONS.2010.5437115](https://people.kth.se/~papadim/publications/fulltext/privacy-vanet-pseudonyms-enough.pdf) | linking pseudonyms by multi-hypothesis tracking succeeds even across changes | our A0 links by position continuity and timing, weaker than MHT: name it as a limitation |
-| S. Lefevre, J. Petit, R. Bajcsy, C. Laugier, F. Kargl, "Impact of V2X privacy strategies on intersection collision avoidance systems," IEEE VNC 2013, pp. 71–78, [doi:10.1109/VNC.2013.6737592](https://hal.archives-ouvertes.fr/hal-00905936) | collision avoidance at an intersection under pseudonym change schemes; silence must stay under about 2 s (per a later survey) | a frontier over 15 policies and 3 densities; our silences are 3–13 s, so discuss their finding directly |
+| S. Lefevre, J. Petit, R. Bajcsy, C. Laugier, F. Kargl, "Impact of V2X privacy strategies on intersection collision avoidance systems," IEEE VNC 2013, pp. 71–78, [doi:10.1109/VNC.2013.6737592](https://hal.archives-ouvertes.fr/hal-00905936) | collision avoidance at an intersection under pseudonym change schemes; silence must stay under about 2 s (per a later survey) | a frontier over 15 policies and 3 densities, and silences under 2 s tested directly: they cost little and protect little (tracking 0.63 to 0.73) |
 | ETSI TR 103 415, "Pre-standardization study on pseudonym change management," V1.1.1, Apr. 2018; Release 2, V2.1.1, Mar. 2025, [ETSI](https://www.etsi.org/deliver/etsi_tr/103400_103499/103415/02.01.01_60/tr_103415v020101p.pdf) | the standards' survey of change approaches: fixed, random, silent periods, density-based, mix zones | the triggers tested follow it; cite Release 2 |
 
-One paragraph closes the section: what is new is the joint measurement, the dominance rule beyond noise, and the result that the policy ranking holds across densities.
+One paragraph closes the section: what is new is the joint measurement, the dominance rule beyond noise, the result that the policy ranking holds across densities, and the trade-off mapped along the length of the silence.
 
 ## III. System and attacker model
 
@@ -58,20 +58,20 @@ The testbed runs real ETSI ITS station software, so the CAMs, signatures and cer
 
 ## IV. Method
 
-Every measure, the frontier rule, the hypotheses and the precision rule were fixed before the runs; the paper says so and lists the three dated amendments.
+Every measure, the frontier rule, the hypotheses and the precision rule were fixed before the runs; the paper says so, lists the three dated amendments, and names the one decision made after the results (to recommend no single policy, V-C).
 
-- **Policies.** Change trigger (periodic every 30 s or 10 s from a random phase; mix zone with at least 1 or 2 vehicles; dynamic mix zone at its defaults: 2 vehicles within 50 m, at most every 30 s) × silent period (none, 3–13 s, 6–12 s): 15 policies and a baseline without changes.
+- **Policies.** Change trigger (periodic every 30 s or 10 s from a random phase; mix zone with at least 1 or 2 vehicles; dynamic mix zone at its defaults: 2 vehicles within 50 m, at most every 30 s) × silent period (none, 3–13 s, 6–12 s): 15 policies and a baseline without changes. Stage C adds 0.5–1, 1–2 and 2–3 s for the 2-vehicle mix zone and periodic 30 s.
 - **Privacy.** Tracking success: correct links over changes made, for the stronger attacker.
 - **Safety, two measures.** Stale share: the time a vehicle's latest CAM is older than 1 s. Conflict exposure share: of the time two vehicles' footprints would meet within 4 s (true TTC), the share in which one's information about the other was stale or showed no conflict; first 30 s left out.
 - **Frontier.** A policy is dominated if another is better beyond chance on one measure and worse beyond chance on none; beyond chance means the 95 % bootstrap interval of the seed-paired difference excludes 0 (2,000 resamples). The exposure share takes part only with at least 200 encounters per cell.
 - **Hard limit.** A policy that loses or delays warnings beyond what its silent periods explain is left out.
-- **Design.** Stage A: all 15 policies and the baseline at 12 vehicles with spread speeds, 12 seeds, 192 runs. Stage B: 5 policies at 4, 8 and 12 vehicles with equal and spread speeds, 12 seeds, 432 runs. Seeds from a pilot for intervals of ± 0.1 on tracking, ± 0.02 on stale share, ± 0.05 on exposure share.
+- **Design.** Stage A: all 15 policies and the baseline at 12 vehicles with spread speeds, 12 seeds, 192 runs. Stage B: 5 policies at 4, 8 and 12 vehicles with equal and spread speeds, 12 seeds, 432 runs. Stage C: short silences at 12 vehicles with spread speeds, 84 new runs and 60 of stage B's reused, with four hypotheses (C1 to C4) and a decision rule fixed in advance. Seeds from a pilot for intervals of ± 0.1 on tracking, ± 0.02 on stale share, ± 0.05 on exposure share.
 - **Stage B selection.** Practical policies only (stale at most half the time), each trigger once, within a trigger the most sensitivity frontiers.
 - **Sensitivity.** TTC 3 and 5 s, staleness 0.5 and 2 s, each safety measure alone, each attacker alone.
 
 ## V. Results
 
-Stage A puts 7 of 15 policies on the frontier at 12 vehicles; stage B shows the frontier's two ends hold at every density and speed.
+Stage A puts 7 of 15 policies on the frontier at 12 vehicles; stage B shows the frontier's two ends hold at every density and speed; stage C maps tracking and cost along the length of the silence.
 
 **A. Screening at 12 vehicles (stage A, 192 runs).** The frontier, mean \[95 % interval\]:
 
@@ -106,43 +106,69 @@ Stage A puts 7 of 15 policies on the frontier at 12 vehicles; stage B shows the 
 - **Reproduction:** the stage A condition on new seeds lands within stage A's intervals for every measure but the dynamic zone's tracking (0.23 against 0.21).
 - **Sensitivity:** at 12 vehicles with spread speeds the frontier is unchanged under TTC 3 and 5 s and staleness 0.5 and 2 s.
 
+**C. Short silences (stage C, 144 runs at 12 vehicles, spread speeds).** Means over 12 seeds; \* on the primary frontier:
+
+| Trigger, silence | A0 | Guessing | Stale share | Conflict exposure share | Conflicts missed per run |
+| --- | --- | --- | --- | --- | --- |
+| mix zone 2 veh, none \* | 0.75 | 0.76 | 0 % | 15.6 % | 0 |
+| mix zone 2 veh, 0.5–1 s | 0.73 | 0.71 | 0.4 % | 16.3 % | 0 |
+| mix zone 2 veh, 1–2 s \* | 0.62 | 0.63 | 1.4 % | 18.5 % | 0 |
+| mix zone 2 veh, 2–3 s \* | 0.39 | 0.55 | 2.9 % | 21.9 % | 0.2 |
+| mix zone 2 veh, 3–13 s \* | 0.19 | 0.27 | 10.8 % | 33.9 % | 4.1 |
+| mix zone 2 veh, 6–12 s \* | 0.13 | 0.22 | 12.5 % | 35.5 % | 5.2 |
+| periodic 30 s, none \* | 0.73 | 0.09 | 0 % | 15.4 % | 0 |
+| periodic 30 s, 0.5–1 s | 0.80 | 0.08 | 0.6 % | 15.8 % | 0 |
+| periodic 30 s, 1–2 s | 0.69 | 0.08 | 3.0 % | 17.7 % | 0 |
+| periodic 30 s, 2–3 s | 0.57 | 0.08 | 6.2 % | 20.8 % | 0 |
+| periodic 30 s, 3–13 s | 0.28 | 0.08 | 24.1 % | 35.0 % | 3.1 |
+
+- **A curve, not a threshold:** in the mix zone each longer silence tracks less than the next shorter one beyond chance, at more stale time and exposure beyond chance, so every step but 0.5–1 s is on the frontier.
+- **Cheap below 3 s:** no warning lost, at most 2.9 % stale in the mix zone; from 3–13 s, 10.8 % stale and 4 conflicts missed a run.
+- **The guessing level moves:** in the mix zone it rises from 0.22 to 0.76 as the silence shortens, because fewer tracks are silent when a new pseudonym appears; with periodic changes all 12 vehicles change at once and it stays at 0.08.
+- **Periodic changes with a short silence protect little:** A0 0.57 to 0.80, dominated by the mix zone at each silence. With 0.5–1 s they track more than without silence (0.80 against 0.73, beyond chance), cause not yet examined.
+- **Hypotheses:** C1 (mix zone under 2 s at the guessing level) holds at 1–2 s, not at 0.5–1 s; C2 (periodic above guessing) holds; C3 (stale time = silence less 1 s) holds with 0.5 to 0.8 s instead; C4 (no exposure cost at 0.5–1 s) fails by 0.4 to 0.7 points.
+- **Decision rule, reported as fixed:** the 1–2 s zone meets C1 and is on the frontier, so the rule picks it over 3–13 s. C1 was met because the guessing level rose to 0.63, not because 1–2 s protects as 3–13 s does (0.63 against 0.27). Decided after the results: the paper recommends no single policy and presents the curve.
+
 ## VI. Discussion
 
-The practical answer is one policy, with its cost named: silence where vehicles meet.
+The practical answer is a trade-off, not one policy: where to change is settled (the mix zone), how long to stay silent is a choice of how much safety to give for how much privacy.
 
-- **Recommendation.** Among the policies tested, the 2-vehicle mix zone with 3–13 s is the only candidate with silence on the frontier at every density and speed. Report its cost as conflict exposure, not stale time alone: at 12 vehicles it misses 4.1 conflicts a run against 3.1 for periodic changes with the same silence, at under half the stale share.
+- **No single policy (decided after the results).** The 2-vehicle mix zone is the trigger to use: it beats periodic changes at every density and every silence. Its silence is a dial: 1–2 s cuts tracking only to 0.63, at 1.4 % stale time; 3–13 s brings tracking to 0.27 at 10.8 % stale and 4.1 conflicts missed a run. Report the cost as conflict exposure, not stale time alone, and report the pre-registered rule's outcome (1–2 s) with why C1 was met.
 - **Where vehicles change matters, not how many change together (H1).** Fixed mix zones bring A0 below the guessing level at every density; periodic changes do not, though all vehicles change at once. At the crossing paths branch; on the road A0 follows by position.
-- **Silence costs what it lasts (H2, H3).** Stale time per change is the silent period less the 1 s threshold (7.1 to 7.8 s for 3–13 s); warnings lost or late track the stale share (8 to 14 % in the fixed zones, 26 to 27 % for periodic).
+- **Silence costs what it lasts (H2, H3).** Stale time per change is the silent period less 0.5 to 0.8 s at every length from 0.5 to 12 s (C3): the reception gap is the silence plus about 0.4 s, less the 1 s threshold; warnings lost or late track the stale share (8 to 14 % in the fixed zones, 26 to 27 % for periodic).
 - **The dynamic zone at its defaults does not pay (H4).** Twice the fixed zone's stale share at every density; lower tracking beyond chance only at 8 vehicles with equal speeds.
 - **One recommendation can hold across densities (H5).** The frontier's ends do not move; only its margins do.
 - **The practicality criterion.** A frontier rule alone favours extreme policies that are hard to dominate but unusable (periodic 10 s with silence). Discuss excluding them by a bound fixed in advance, and why that is a design choice, not a result.
-- **Against Lefevre et al. (VNC 2013).** They found intersection collision avoidance needs silence under about 2 s; every silence here is 3 s or longer. Answer with the conflict exposure share and conflicts missed, and say whether a sub-2 s silence would still bring tracking to the guessing level.
+- **Against Lefevre et al. (VNC 2013).** They found intersection collision avoidance needs silence under about 2 s. Here a silence under 2 s does cost little (no warning lost, no conflict missed, 3 points of exposure share) but protects little (tracking 0.63 to 0.73 against 0.76 without silence). Their conflict holds, as a curve rather than a cliff.
+- **Unlinkable certificates alone do not prevent tracking.** Every change here is complete (certificate, MAC, stationId, CAM timer phase), yet without silence an attacker follows 0.73 to 0.76 of changes at every density: while CAMs stay readable, it links by kinematics. Only silences of about 2 s or more reduced tracking well below that. Mechanisms that hide CAMs instead of stopping them (cryptographic mix zones) were not evaluated, so this is not a claim that silence is necessary in general.
 
 ## VII. Limitations and threats to validity
 
 The largest threat a VNC reviewer will raise is the lossless channel; the paper should say what it likely changes.
 
 - **Channel.** No packet loss with distance or congestion: warnings are lost only to silence. Expected effect: losses add to every policy's gaps alike, so the ranking may hold while the levels rise.
-- **Scenario.** One crossing, 10-minute runs, at most 12 vehicles; no road network or trips of hours.
+- **Scenario.** One crossing, 10-minute runs, at most 12 vehicles; no road network or trips of hours. The short silences ran at 12 vehicles only; with fewer vehicles the curve is likely higher.
 - **Conflict exposure share.** Enough encounters (200 a cell) only at 12 vehicles with spread speeds; elsewhere the frontier is on tracking and stale share, which favours the mix zone.
 - **Attackers.** Two, at one receiver covering the crossing; no learned or multi-receiver attacker, and none tracking by multiple hypotheses, which Wiedersheim et al. showed links pseudonyms across changes.
+- **Chance level.** The guessing attacker picks among the tracks silent at a new pseudonym; with short silences few are, so it sets the mix zone's tracking from 1–2 s and the chance level is itself a result of the policy.
 - **Dynamic zone untuned.** H4 is a result about its defaults.
-- **Host artefacts.** Disk stalls of the host showed as 14 outages of 14 to 41 s, left out of every measure; all fell in mix-zone and dynamic-zone runs for a reason not yet found. Report it, with the exclusion rule.
-- **Analysis amendments.** Three, dated, each changing only which gaps or stretches count as unexplained or as outages; none changed a frontier.
+- **Host artefacts.** Disk stalls of the host showed as 17 outages of 10 to 41 s in stages B and C, left out of every measure; all fell in mix-zone and dynamic-zone runs for a reason not yet found. Report it, with the exclusion rule.
+- **Analysis amendments.** Three, dated, each changing only which gaps or stretches count as unexplained or as outages; none changed a frontier. One decision after the results: no single policy is recommended, because the pre-registered rule's C1 was met by a rising guessing level.
 
 ## VIII. Conclusion and future work
 
-The conclusion restates the one candidate and its cost in two sentences, then names the next steps.
+The conclusion restates the trade-off in two sentences (the mix zone as the trigger, the silence as a dial between privacy and safety), then names the next steps.
 
-1. Carry the 2-vehicle mix zone with 3–13 s into Artery (Vanetza with OMNeT++ and SUMO) to add a radio channel and road networks.
+1. Carry the 2-vehicle mix zone with 1–2, 2–3 and 3–13 s into Artery (Vanetza with OMNeT++ and SUMO) to add a radio channel and road networks.
 2. Replay the strongest attacker of the adversarial archive on the stored runs.
 3. Tune the dynamic mix zone (radius, cooldown, vehicle count) and test it again.
 4. Give the conflict exposure share enough encounters at low density by longer runs or more crossings.
 5. Note how the findings carry over to IEEE 1609.2 pseudonym certificates.
+6. Map the short silences at 4 and 8 vehicles, and find why periodic changes with 0.5–1 s track more than without silence.
 
 ## Figures and tables
 
-Six exhibits fit a 6-page VNC paper; every one comes from data already on the host.
+Seven exhibits fit a 6-page VNC paper; every one comes from data already on the host.
 
 | Exhibit | Shows | Data |
 | --- | --- | --- |
@@ -150,6 +176,7 @@ Six exhibits fit a 6-page VNC paper; every one comes from data already on the ho
 | Fig. 2 | stage A frontier: tracking against conflict exposure share, 15 policies with intervals, the frontier drawn through, guessing level marked | \~/vnap-sweeps/joint-stage-a2/frontier.json |
 | Fig. 3 | stage B: tracking against stale share, one panel per condition (6), the 5 policies | \~/vnap-sweeps/joint-stage-b/frontier.json |
 | Fig. 4 | tracking success against vehicle count, one line per policy, equal and spread | joint-stage-b/frontier.json |
+| Fig. 5 | stage C: tracking (A0 and guessing), stale share and conflict exposure share against mean silence (0 to 9 s), one line per trigger, with intervals: the paper's central figure | \~/vnap-sweeps/joint-stage-c/frontier.json, sweep.json |
 | Table I | stage A frontier (section V-A) | joint-stage-a2/frontier.txt |
 | Table II | frontier membership per condition, primary and sensitivity | joint-stage-b/frontier.json |
 
