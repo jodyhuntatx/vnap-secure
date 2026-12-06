@@ -4,10 +4,10 @@ Product requirements: multi-user web service and per-run PKI with butterfly cert
 
 | Item | Value |
 |---|---|
-| Document | Product requirements document (PRD), draft 0.11 |
-| Date | 2026-12-05 (draft 0.1: 2026-10-07; draft 0.2: 2026-11-24; draft 0.3: 2026-11-25; draft 0.4: 2026-11-26; draft 0.5: 2026-11-27; draft 0.6 to 0.8: 2026-11-28; draft 0.9: 2026-12-01) |
+| Document | Product requirements document (PRD), draft 0.12 |
+| Date | 2026-12-06 (draft 0.1: 2026-10-07; draft 0.2: 2026-11-24; draft 0.3: 2026-11-25; draft 0.4: 2026-11-26; draft 0.5: 2026-11-27; draft 0.6 to 0.8: 2026-11-28; draft 0.9: 2026-12-01; draft 0.10 and 0.11: 2026-12-05) |
 | Owner | Joseph Hunt |
-| Status | Phases 1 to 9 delivered, except the MCP endpoint of phase 9 (see [8. Delivery plan](#8-delivery-plan)). Draft 0.2 adds the station requirements of section 5.10 (STA-1 to STA-4); draft 0.3 merges the overhead measurement design (5.11, section 10), whose phases 1 to 6 are delivered; draft 0.4 makes the conflict exposure share the primary safety measure of the joint experiment (10.9.3); draft 0.5 explains its frontier (10.9.6); draft 0.6 revises the dominance rule and the hard limit after stage A (10.9.6) and reports stage A of phase 7 (10.9.10); draft 0.7 adds the 8-vehicle scenario (10.11); draft 0.8 redesigns stage A after the conflicts were corrected (10.9.11); draft 0.9 reports the second stage A (10.9.11); draft 0.10 reports stage B (10.9.12); draft 0.11 plans stage C (10.9.13) |
+| Status | Phases 1 to 9 delivered, except the MCP endpoint of phase 9 (see [8. Delivery plan](#8-delivery-plan)). Draft 0.2 adds the station requirements of section 5.10 (STA-1 to STA-4); draft 0.3 merges the overhead measurement design (5.11, section 10), whose phases 1 to 6 are delivered; draft 0.4 makes the conflict exposure share the primary safety measure of the joint experiment (10.9.3); draft 0.5 explains its frontier (10.9.6); draft 0.6 revises the dominance rule and the hard limit after stage A (10.9.6) and reports stage A of phase 7 (10.9.10); draft 0.7 adds the 8-vehicle scenario (10.11); draft 0.8 redesigns stage A after the conflicts were corrected (10.9.11); draft 0.9 reports the second stage A (10.9.11); draft 0.10 reports stage B (10.9.12); draft 0.11 plans stage C (10.9.13); draft 0.12 reports it (10.9.14) |
 | Repositories | vnap-secure (harness, vnapctl, service, docs), vanetza-nap patch set in `patches/vanetza-nap/` (socktap patches), C-ITS-PKI (certificate tooling) |
 | Source | `Specs/VNAP-Secure-Simulation-Service-PRD.md`; the PDF is generated from it (`make docs-pdf`) |
 
@@ -23,6 +23,7 @@ Product requirements: multi-user web service and per-run PKI with butterfly cert
 | 0.6 | 2026-11-28 | after stage A: the frontier's dominance rule counts a difference within the noise on neither side (10.9.6); the hard limit counts a change made during a silence and silences back to back as one silent time (10.9.6); the pilot's frontier is the mix zone alone (10.9.9); the results of stage A and the policies proposed for stage B (10.9.10) |
 | 0.7 | 2026-11-28 | the 8-vehicle scenario `crossing-8` (10.9.2, 10.11); the open question whether the host carries 8 vehicles answered (10.14) |
 | 0.8 | 2026-11-28 | approved 2026-11-28: conflicts leave out oncoming vehicles, which the mobility model drove on one centreline, and lanes, turn arcs and footprint conflicts replace that model (10.6.4); with them gone a 4-vehicle run has too few real conflicts for the conflict exposure share, so stage A is redesigned and pre-registered (10.9.11): random start phases, the stale share and the conflict exposure share both in the frontier (10.9.3, 10.9.5, 10.9.6); 12 vehicles (`crossing-12`) and 10-minute runs, stage B at 4, 8 and 12 vehicles (10.9.2, 10.9.11); the conflict figures of 10.9.9 and 10.9.10 are superseded |
+| 0.12 | 2026-12-06 | the results of stage C: tracking and cost against silent periods of 0 to 12 s, the hypotheses C1 to C4, the decision rule's outcome with why C1 was met, and the decision after the results to recommend no single policy but present the curve (10.9.14) |
 | 0.11 | 2026-12-05 | the plan of stage C, short silent periods (0.5 to 3 s) at 12 vehicles with spread speeds, with its hypotheses and decision rule, approved before any run (10.9.13) |
 | 0.10 | 2026-12-05 | the results of stage B: the frontier per condition, the hypotheses, the stage A condition repeated on new seeds, three amendments to the analysis during the runs, and the outages (10.9.12) |
 | 0.9 | 2026-12-01 | the results of the second stage A, its hypotheses and the policies for stage B, chosen by criteria: practical policies only (stale at most half the time), each change trigger once, within it the most sensitivity frontiers, and the stage B plan (10.9.11); three amendments to its analysis during the runs, each dated (10.9.11) |
@@ -1474,8 +1475,8 @@ pattern is not known.
 
 #### 10.9.13 Stage C: short silent periods
 
-*Status: approved 2026-12-05 and pre-registered before any run. Plan:
-`sim/sweeps/joint-stage-c.toml`.*
+*Status: approved 2026-12-05 and pre-registered before any run; run 2026-12-05 to 2026-12-06,
+results in 10.9.14. Plan: `sim/sweeps/joint-stage-c.toml`.*
 
 **Why.** Every silent period in stages A and B is 3 s or longer. Lefevre et al. (IEEE VNC 2013)
 found that intersection collision avoidance needs silence under about 2 s, and the policy stage B
@@ -1531,6 +1532,76 @@ against the mean silence (0, 0.75, 1.5, 2.5, 8 and 9 s).
 - Otherwise 3–13 s stands, and the paper reports that a silence short enough for collision
   avoidance did not protect at the crossing: the conflict Lefevre et al. describe holds here.
 - Either way the paper reports the whole curve.
+
+#### 10.9.14 Results of stage C
+
+*Status: run 2026-12-05 to 2026-12-06 to the plan of 10.9.13; results below. Test summary:
+[`results/joint-stage-c-2026-12-06.docx`](../results/joint-stage-c-2026-12-06.docx).*
+
+84 new runs on `vnap:r2-p22` and 60 of stage B reused, 144 in all, `overhead.json` version 21,
+seeds 701 to 712; none failed or repeated, no host pauses. Every cell has 348 or more encounters,
+so the frontier is on all three primary measures. The precision rule added no seeds. Every policy
+is within the hard limit.
+
+| Trigger | Silence (mean) | A0 | Guessing | Stale share | Exposure share | Warnings lost or late | Conflicts missed |
+|---|---|---|---|---|---|---|---|
+| 2-vehicle mix zone | none * | 0.75 | 0.76 | 0 % | 15.6 % | 0 % | 0 |
+| | 0.5–1 s (0.75) | 0.73 | 0.71 | 0.4 % | 16.3 % | 1.0 % | 0 |
+| | 1–2 s (1.5) * | 0.62 | 0.63 | 1.4 % | 18.5 % | 2.3 % | 0 |
+| | 2–3 s (2.5) * | 0.39 | 0.55 | 2.9 % | 21.9 % | 4.1 % | 0.2 |
+| | 3–13 s (8) * | 0.19 | 0.27 | 10.8 % | 33.9 % | 11.7 % | 4.1 |
+| | 6–12 s (9) * | 0.13 | 0.22 | 12.5 % | 35.5 % | 13.6 % | 5.2 |
+| periodic 30 s | none * | 0.73 | 0.09 | 0 % | 15.4 % | 0 % | 0 |
+| | 0.5–1 s | 0.80 | 0.08 | 0.6 % | 15.8 % | 2.5 % | 0 |
+| | 1–2 s | 0.69 | 0.08 | 3.0 % | 17.7 % | 4.5 % | 0 |
+| | 2–3 s | 0.57 | 0.08 | 6.2 % | 20.8 % | 8.6 % | 0 |
+| | 3–13 s | 0.28 | 0.08 | 24.1 % | 35.0 % | 26.2 % | 3.1 |
+
+Means over 12 seeds; * on the primary frontier. Tracking success is the higher of A0 and guessing;
+the baseline's conflict exposure share is 15.3 %. Warnings lost or late: lost outright only from
+3–13 s (1.1 to 3.1 %).
+
+- **The curve.** In the mix zone tracking falls steadily with the silence and its cost grows slowly
+  up to 3 s, then steeply. Each longer silence tracks less than the next shorter one beyond chance,
+  at more stale time and conflict exposure beyond chance, so all but 0.5–1 s are on the frontier;
+  0.5–1 s is dominated by periodic changes without silence (the same tracking, no stale time).
+- **The guessing level moves.** In the mix zone it rises as the silence shortens (0.22 at 6–12 s to
+  0.76 without silence): fewer tracks are silent when a new pseudonym appears. With periodic
+  changes all 12 vehicles change at once and it stays at 0.08 to 0.09.
+- **Periodic changes with a short silence protect little.** A0 0.57 to 0.80; the mix zone tracks
+  less at each short silence beyond chance, at a lower stale share. With 0.5–1 s they track more
+  than without silence, beyond chance (0.80 against 0.73); the cause was not examined.
+- **Sensitivity.** The frontier is the same under the TTC thresholds, a staleness threshold of 2 s,
+  each safety measure alone and A0 alone; at a staleness threshold of 0.5 s the mix zone without
+  silence leaves it.
+
+| Id | Result | Numbers |
+|---|---|---|
+| C1 | supported at 1–2 s, not at 0.5–1 s | A0 less guessing, paired by seed: −0.006 [−0.033, +0.022] at 1–2 s, +0.024 [+0.007, +0.041] at 0.5–1 s. The guessing level at 1–2 s is 0.63, against 0.27 at 3–13 s; without silence the zone meets C1 too (guessing 0.76) |
+| C2 | supported | A0 above guessing by 0.49 to 0.72 at every short silence, beyond chance |
+| C3 | not supported as stated | stale time per change 0.19 to 0.24 s at 0.5–1 s, 0.90 to 0.98 at 1–2 s, 1.88 to 1.95 at 2–3 s, 7.24 to 7.33 at 3–13 s: the silent period less 0.5 to 0.8 s, not 1 s. The reception gap is the silence plus about 0.4 s, so even 0.5–1 s leaves stale time |
+| C4 | not supported; the difference is small | 0.5–1 s less none: +0.7 [+0.3, +1.1] points in the mix zone, +0.4 [+0.1, +0.6] with periodic changes |
+
+**Decision rule.** As fixed, it is met: the 2-vehicle mix zone with 1–2 s meets C1 and is on the
+primary frontier (0.5–1 s meets neither), so by the rule 1–2 s replaces 3–13 s as the policy the
+results support. The rule did not foresee that the guessing level would move with the silence: C1
+was met because the guessing level rose to 0.63, not because 1–2 s protected as 3–13 s does.
+Against 3–13 s, 1–2 s tracks 0.36 [0.34, 0.38] more, with a stale share 9.4 points and a conflict
+exposure share 15.4 points lower. A silence short enough for collision avoidance buys some privacy
+at the crossing (0.63 against 0.76 without silence), not the privacy of a longer one. The rule's
+outcome is reported as fixed.
+
+**After the results** (decided 2026-12-06, not part of the plan): the results support no single
+policy. The paper presents the curve above, the trade-off between privacy and safety along the
+length of the silence for both triggers, with the rule's outcome and why C1 was met beside it; the
+choice of a point on the curve is left to how a deployer weighs the two.
+
+**Runs.** One unexplained reception gap in 14,095 changes of the new runs (the mix zone without
+silence, seed 706, 0.34 s beyond the allowance, at an ID change that took 176 ms on the shared
+host); no warning affected. Outages: 3 in 2 new runs, all in the mix zone with 1–2 s, stretches of
+10 to 30 s in which a station's log was stamped late, each with NVMe timeouts in the kernel log;
+left out of every measure. Every stamped-late log of stages B and C fell in a mix zone or dynamic
+zone run.
 
 ### 10.10 Metrics catalogue
 
@@ -1642,7 +1713,7 @@ run; 10.7.1 does so.
 | 3 | CPU sampler; baseline and sweep on the two scenarios, on `vnap:r2-p21` | cost-per-change slopes with their spread over seeds | 2026-11-25 (10.4.1) |
 | 5 | metrics, report section, Results tab for the counts and CPU; a test summary in `results/` | the sweep reported in the form of the existing summaries | 2026-11-25 |
 | 6 | joint experiment: guessing attacker, joint analysis, pilot | the seed count per cell is settled | 2026-11-26: 12 seeds (10.9.9) |
-| 7 | joint experiment: stages A and B, analysis, test summary | the frontier per condition and the hypotheses reported, with intervals and sensitivity | first stage A 2026-11-28 (10.9.10); second design approved 2026-11-28, results 2026-12-01 (10.9.11, `results/joint-stage-a-2026-12-01.docx`); stage B results 2026-12-05 (10.9.12, `results/joint-stage-b-2026-12-05.docx`) |
+| 7 | joint experiment: stages A and B, analysis, test summary | the frontier per condition and the hypotheses reported, with intervals and sensitivity | first stage A 2026-11-28 (10.9.10); second design approved 2026-11-28, results 2026-12-01 (10.9.11, `results/joint-stage-a-2026-12-01.docx`); stage B results 2026-12-05 (10.9.12, `results/joint-stage-b-2026-12-05.docx`); stage C results 2026-12-06 (10.9.14, `results/joint-stage-c-2026-12-06.docx`) |
 | 8 (optional) | misbehaving vehicle and detector; stage C: the frontier policies with one misbehaving vehicle | detection rate and time to detection reported with and without changes | |
 
 Phase 4 was moved ahead of phase 3, so that the sweep runs on one image with the counters. The

@@ -25,6 +25,17 @@ Results measured with images up to `r2-p16` carry the CAM timing caveat describe
 `r2-p20` sent a CAM every second whatever the vehicle did, with the full certificate on every
 CAM; use `CAM_GENERATION=fixed` on a newer image to reproduce their results.
 
+## 2026-12-06: stage C results
+
+- **Stage C:** 84 new runs, 2026-12-05 to 12-06, with 60 of stage B reused: silent periods of 0.5
+  to 3 s for the 2-vehicle mix zone and periodic changes every 30 s, at 12 vehicles with spread
+  speeds. The curve of tracking and cost against the silence, the hypotheses C1 to C4 and the
+  decision rule's outcome in PRD 10.9.14; test summary `results/joint-stage-c-2026-12-06.docx`
+  (`scripts/results/joint-stage-c-2026-12-06.py`). The rule picks the mix zone with 1–2 s only
+  because the guessing level rose with shorter silences; decided after the results to recommend
+  no single policy and present the curve.
+- **PRD draft 0.12.**
+
 ## 2026-12-05: stage C plan
 
 - **Stage C plan:** short silent periods (0.5–1, 1–2, 2–3 s) for the 2-vehicle mix zone and
