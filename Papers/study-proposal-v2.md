@@ -48,4 +48,5 @@ Out of scope: a new pseudonym change policy, attackers beyond v1's (such as mult
 - [ ] Hybrid certificates (ECDSA plus post-quantum) or post-quantum alone?
 - [ ] Which group-key scheme for encrypted CAMs, and who distributes the key (RSU, PKI)?
 - [ ] Check Eaton et al. (ePrint 2024/946) and any newer post-quantum butterfly work before step 3.
+- [ ] Keep butterfly keys in a post-quantum PKI, or only separate authorities? Separation alone keeps the PKI from tracing a vehicle's certificates, and has no post-quantum obstacle. Dropping butterfly keys loses two things: hiding which certificates belong to one batch, and provisioning many certificates from one small request.
 - [ ] Effort and host capacity for Artery runs; the current host's disk is 94 % full.
