@@ -30,7 +30,7 @@ Four steps in order, each usable on its own; the cheap emulation comes before re
 1. **Add the radio channel.** Move to Artery (Vanetza with OMNeT++ and SUMO) for loss, range and congestion, and rerun v1's frontier policies with ECDSA as the baseline.
 2. **Emulate post-quantum cost.** Pad signatures and certificates to ML-DSA and Falcon sizes and add their signing and verifying times, without real post-quantum cryptography. This answers questions 1 and 2 at a fraction of the work.
 3. **Run a real post-quantum PKI.** Add a lattice butterfly scheme to C-ITS-PKI and post-quantum signing to the stations; measure issuance time, batch size and refill starvation (question 3), and check step 2's emulation against it.
-4. **Encrypted CAMs.** Encrypt CAMs under a group key with post-quantum key exchange, and score two attackers: an outsider and a key holder (question 4). Measure decryption delay and the share of vehicles without the current key.
+4. **Encrypted CAMs.** Test two ways to distribute the key, each wrapped with post-quantum key exchange: a regional group key the PKI delivers with each certificate batch (the simple baseline), and a zone key a roadside unit hands to vehicles entering v1's mix zone, which encrypt inside it instead of going silent. Score two attackers, an outsider and a key holder (question 4). Measure join delay and the share of conflicts in which one vehicle lacks the current key: the safety cost to set against v1's silence curve.
 
 Each step keeps v1's measures (tracking success, stale share, conflict exposure share) and its frontier rule, fixed before its runs.
 
