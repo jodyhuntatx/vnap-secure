@@ -2,7 +2,7 @@
 
 Dec 6, 2026 · @Jody Hunt
 
-The paper's claim: a pseudonym change without silence protects little, and silence buys privacy along a curve, not at a threshold. In a mix zone that waits for 2 vehicles, tracking falls from 0.76 without silence to 0.63 at 1–2 s and 0.27 at 3–13 s, while the safety cost stays small up to 3 s and then rises steeply. The results support no single policy; they give the trade-off, and the mix zone beats periodic changes at every silence.
+The paper's claim: a pseudonym change without silence protects little, and silence buys privacy along a curve, not at a threshold. In a mix zone that waits for 2 vehicles, tracking falls from 0.76 without silence to 0.63 at 1–2 s and 0.27 at 3–13 s, while the safety cost stays small up to 3 s and then rises steeply. The results support no single policy; they give the trade-off, and the mix zone beats periodic changes at every silence. Butterfly key expansion keeps the PKI from tracing which certificates it issued to which vehicle, short of collusion between its authorities; that leaves linking over the air, which only the change policy can defend.
 
 ## Title and abstract
 
@@ -10,29 +10,32 @@ Working title: **Where Silence Costs: Pseudonym Change Policies on the Privacy�
 
 Draft abstract (about 150 words):
 
-> Pseudonym changes protect a vehicle's location privacy only if an eavesdropper cannot link the old identity to the new one, and silent periods help at the cost of stale information for neighbours. We compare pseudonym change policies on both sides at once, on a testbed of real ETSI ITS stations (Vanetza) with a per-run PKI and an eavesdropper replaying recorded CAMs. Privacy is tracking success against the stronger of a position-and-timing attacker and a guessing attacker; safety is the stale share and a new conflict exposure share, the share of near-conflict time in which a vehicle's information about the other is stale. A frontier rule with paired bootstrap tests, fixed before the runs, screens 15 policies at 12 vehicles, tests five across 4, 8 and 12 vehicles, and maps silences from 0.5 to 12 s (708 runs). Without silence an attacker follows three changes in four. A mix zone waiting for 2 vehicles dominates periodic changes at every silence; along the silence, tracking falls from 0.76 to 0.22 while the safety cost stays small below 3 s and then rises steeply.
+> Pseudonym changes protect a vehicle's location privacy only if an eavesdropper cannot link the old identity to the new one, and silent periods help at the cost of stale information for neighbours. We compare pseudonym change policies on both sides at once, on a testbed of real ETSI ITS stations (Vanetza) with a per-run PKI and an eavesdropper replaying recorded CAMs. With butterfly key expansion the issuing authorities cannot, short of colluding, trace which certificates went to which vehicle, so the threat left is linking on the air. Privacy is tracking success against the stronger of a position-and-timing attacker and a guessing attacker; safety is the stale share and a new conflict exposure share, the share of near-conflict time in which a vehicle's information about the other is stale. A frontier rule with paired bootstrap tests, fixed before the runs, screens 15 policies at 12 vehicles, tests five across 4, 8 and 12 vehicles, and maps silences from 0.5 to 12 s (708 runs). Without silence an attacker follows three changes in four. A mix zone waiting for 2 vehicles dominates periodic changes at every silence; along the silence, tracking falls from 0.76 to 0.22 while the safety cost stays small below 3 s and then rises steeply.
 
 ## I. Introduction
 
 The introduction argues that pseudonym change policies are usually judged on privacy alone, and that the silence they rely on has a safety cost that depends on where it falls.
 
 - **Problem.** ETSI and IEEE 1609.2 vehicles sign every CAM with a short-term pseudonym certificate. Changing it is pointless if an eavesdropper links old and new identity by position and timing; a silent period before the change helps, but neighbours then lack the vehicle's position.
+- **Two places to link.** Pseudonyms can be linked where they are issued or where they are used. Butterfly key expansion (Whyte et al., VNC 2013; IEEE 1609.2.1) closes the first: the authority that knows the vehicle sees only cocoon keys, the authority that certifies sees shuffled requests and adds a secret offset to each key, and a batch's keys look independent to everyone else. Without it, an issuer that records which vehicle got which certificate links every change, whatever the policy or the silence. With it, linking moves to the air, which is what this paper measures.
 - **Gap.** Most studies report privacy (tracking success, anonymity set) and at most the silent time. Few measure the safety cost per policy on the same runs, and few check that a difference between policies is beyond the noise of the scenario.
 - **Approach.** Measure both sides on the same runs, find the policies no other beats on both (the Pareto frontier), and fix the measures, rule and hypotheses before any run.
 - **Contributions** (one bullet each in the paper):
   1. A safety measure for pseudonym silence: the conflict exposure share, from true footprints and the CAMs actually heard.
   2. A frontier comparison of 15 policies with a dominance rule on paired bootstrap intervals, fixed in advance.
   3. Results across 4, 8 and 12 vehicles and silences of 0.5 to 12 s: the 2-vehicle mix zone beats periodic changes at every density and every silence, and tracking and safety cost form a curve along the silence on which no single policy is best.
-  4. A testbed of unmodified ETSI stations (Vanetza) with real signing, a per-run PKI with butterfly key expansion, and a replaying eavesdropper.
+  4. A testbed of unmodified ETSI stations (Vanetza) with real signing, a per-run PKI with butterfly key expansion in which each vehicle derives its own keys, so the PKI never holds them, and a replaying eavesdropper.
 - **Paper map.** One sentence on sections II to VIII.
 
 ## II. Related work
 
-Prior work defines the policies and measures privacy well; the safety side is measured rarely, and never on a frontier with the privacy side. All nine references were checked against publisher metadata (Crossref) or the authors' repositories on 2026-12-05; the closest prior work, Lefevre et al., argues that silence longer than about 2 s hurts intersection collision avoidance, and the paper answers it with silences of 0.5 to 3 s.
+Prior work defines the policies and measures privacy well; the safety side is measured rarely, and never on a frontier with the privacy side. All eleven references were checked against publisher metadata (Crossref) or the authors' repositories on 2026-12-05 and 06; the closest prior work, Lefevre et al., argues that silence longer than about 2 s hurts intersection collision avoidance, and the paper answers it with silences of 0.5 to 3 s.
 
 | Reference | What it contributes | How this paper differs |
 | --- | --- | --- |
 | J. Petit, F. Schaub, M. Feiri, F. Kargl, "Pseudonym schemes in vehicular networks: a survey," IEEE Commun. Surveys Tuts., vol. 17, no. 1, pp. 228–255, 2015, [doi:10.1109/COMST.2014.2345420](https://research.utwente.nl/en/publications/pseudonym-schemes-in-vehicular-networks-a-survey/) | pseudonym schemes (PKI, identity-based, group signatures, symmetric) and an abstract pseudonym lifecycle, including change | the reference for the scheme tested here (PKI with butterfly keys) |
+| W. Whyte, A. Weimerskirch, V. Kumar, T. Hehn, "A security credential management system for V2V communications," IEEE VNC 2013, pp. 1–8, [doi:10.1109/VNC.2013.6737583](https://doi.org/10.1109/VNC.2013.6737583) | SCMS and butterfly key expansion: pseudonym certificates that neither the registration authority nor the certificate authority alone can link to the vehicle | takes issuance as unlinkable and measures the linking left on the air |
+| A. Boldyreva, V. Kumar, J. Sun, "Provable security analysis of butterfly key mechanism protocol in IEEE 1609.2.1 standard," PoPETs, vol. 2024, no. 4, pp. 565–582, [doi:10.56553/popets-2024-0130](https://eprint.iacr.org/2024/1674) | the first provable security analysis of the protocol: defines vehicle privacy and authenticity, and proves the protocol meets them with small modifications | cited for the issuance side, not re-proved; name the modifications as a caveat |
 | A. Boualouache, S.-M. Senouci, S. Moussaoui, "A survey on pseudonym changing strategies for vehicular ad-hoc networks," IEEE Commun. Surveys Tuts., vol. 20, no. 1, pp. 770–790, 2018, [doi:10.1109/COMST.2017.2771522](https://arxiv.org/abs/1704.00679) | change strategies classified, with their strengths and costs; an effective strategy is called an open issue | measures the strategies' safety cost on the same runs as their privacy |
 | A. R. Beresford, F. Stajano, "Location privacy in pervasive computing," IEEE Pervasive Comput., vol. 2, no. 1, pp. 46–55, 2003, [doi:10.1109/MPRV.2003.1186725](https://www.cl.cam.ac.uk/~arb33/papers/BeresfordStajano-LocationPrivacy-IEEEPervasive2003.pdf) | the mix zone and anonymity metrics for it | mix zones at a crossing, triggered by vehicles meeting |
 | J. Freudiger, M. Raya, M. Felegyhazi, P. Papadimitratos, J.-P. Hubaux, "Mix-zones for location privacy in vehicular networks," WiN-ITS, Vancouver, Aug. 2007, [EPFL](https://infoscience.epfl.ch/record/109437) | cryptographic mix zones at intersections: messages encrypted with a key from an RSU inside the zone | our zones use silence, not encryption, so their safety cost can be measured |
@@ -50,10 +53,12 @@ The testbed runs real ETSI ITS station software, so the CAMs, signatures and cer
 
 - **Stations.** Vanetza (socktap) per vehicle and one RSU, each in a container; CAM generation by EN 302 637-2 (heading 4°, position 4 m, speed 0.5 m/s, at most 1 s); a full certificate on the first CAM after every silence; the CAM timer restarts at a random phase on every change.
 - **ID change.** Full: pseudonym certificate, MAC address and stationId together; a pool of 8 authorization tickets refilled at runtime from the run's own PKI with butterfly key expansion.
+- **PKI.** Per run: root, EA and AA in one service. Each station holds its caterpillar and expansion keys and derives every AT's private key itself (a + f\_k(i, j) + r), so the PKI never holds them. The PKI logs which station got which AT: that log is the scoring ground truth, and exactly what butterfly keys deny a real issuer.
 - **Road.** One crossing with lanes, turn arcs and random turns; 4, 8 or 12 vehicles at 36 km/h (equal) or 30 to 50 km/h (spread); 10-minute runs; a lossless link.
 - **Warning probe.** DENMs repeated every second to measure warnings lost or late.
 - **Attacker A0.** A passive eavesdropper at one receiver covering the whole crossing; it links a new pseudonym to a track gone silent by position continuity and by CAM timing, within a 15 s window.
 - **Guessing attacker.** Links each new pseudonym to a random vehicle silent at that moment: the empirical chance level per run. A policy is scored against the stronger of the two.
+- **Out of scope: the issuer.** The model takes issuance as unlinkable, as butterfly keys provide when the authorities do not collude. An insider holding the issuance log would link every change it hears, at any policy and any silence.
 - **Ground truth.** True positions recorded 5 times a second; each run's attackers are replayed on the same frames.
 
 ## IV. Method
@@ -140,6 +145,7 @@ The practical answer is a trade-off, not one policy: where to change is settled 
 - **One recommendation can hold across densities (H5).** The frontier's ends do not move; only its margins do.
 - **The practicality criterion.** A frontier rule alone favours extreme policies that are hard to dominate but unusable (periodic 10 s with silence). Discuss excluding them by a bound fixed in advance, and why that is a design choice, not a result.
 - **Against Lefevre et al. (VNC 2013).** They found intersection collision avoidance needs silence under about 2 s. Here a silence under 2 s does cost little (no warning lost, no conflict missed, 3 points of exposure share) but protects little (tracking 0.63 to 0.73 against 0.76 without silence). Their conflict holds, as a curve rather than a cliff.
+- **Butterfly keys and change policies compose; neither replaces the other.** With butterfly keys the PKI cannot, short of collusion, trace which certificates it issued to which vehicle; without them a change policy protects nothing against the issuer, at any silence. With issuance closed, the results measure what is left: kinematic linking on the air, 0.73 to 0.76 of changes without silence. Butterfly keys are what make a change policy worth having, and a policy with silence is what makes butterfly keys count against an eavesdropper.
 - **Unlinkable certificates alone do not prevent tracking.** Every change here is complete (certificate, MAC, stationId, CAM timer phase), yet without silence an attacker follows 0.73 to 0.76 of changes at every density: while CAMs stay readable, it links by kinematics. Only silences of about 2 s or more reduced tracking well below that. Mechanisms that hide CAMs instead of stopping them (cryptographic mix zones) were not evaluated, so this is not a claim that silence is necessary in general.
 
 ## VII. Limitations and threats to validity
@@ -150,6 +156,7 @@ The largest threat a VNC reviewer will raise is the lossless channel; the paper 
 - **Scenario.** One crossing, 10-minute runs, at most 12 vehicles; no road network or trips of hours. The short silences ran at 12 vehicles only; with fewer vehicles the curve is likely higher.
 - **Conflict exposure share.** Enough encounters (200 a cell) only at 12 vehicles with spread speeds; elsewhere the frontier is on tracking and stale share, which favours the mix zone.
 - **Attackers.** Two, at one receiver covering the crossing; no learned or multi-receiver attacker, and none tracking by multiple hypotheses, which Wiedersheim et al. showed links pseudonyms across changes.
+- **PKI simplified.** One service plays EA and AA; there is no registration authority shuffling requests and no encrypted responses (the IEEE 1609.2.1 protocol messages are not implemented). Issuance unlinkability is taken from the mechanism and its analysis, not measured. EA–AA collusion, linkage values for revocation, and the timing of refill requests as a side channel are outside the model.
 - **Chance level.** The guessing attacker picks among the tracks silent at a new pseudonym; with short silences few are, so it sets the mix zone's tracking from 1–2 s and the chance level is itself a result of the policy.
 - **Dynamic zone untuned.** H4 is a result about its defaults.
 - **Host artefacts.** Disk stalls of the host showed as 17 outages of 10 to 41 s in stages B and C, left out of every measure; all fell in mix-zone and dynamic-zone runs for a reason not yet found. Report it, with the exclusion rule.
@@ -164,7 +171,8 @@ The conclusion restates the trade-off in two sentences (the mix zone as the trig
 3. Tune the dynamic mix zone (radius, cooldown, vehicle count) and test it again.
 4. Give the conflict exposure share enough encounters at low density by longer runs or more crossings.
 5. Note how the findings carry over to IEEE 1609.2 pseudonym certificates.
-6. Map the short silences at 4 and 8 vehicles, and find why periodic changes with 0.5–1 s track more than without silence.
+6. Split the PKI into registration and certificate authorities with the IEEE 1609.2.1 messages, and test an attacker that joins the registration authority's request log to the eavesdropper's frames.
+7. Map the short silences at 4 and 8 vehicles, and find why periodic changes with 0.5–1 s track more than without silence.
 
 ## Figures and tables
 
@@ -188,5 +196,5 @@ The existing frontier SVGs (frontier-\<condition>.svg) are a starting point for 
 - [ ] Include the first stage A design (4 vehicles, superseded conflict measure), or leave it to a footnote?
 - [ ] Run Artery before submission, or submit on the lossless testbed and name it as future work?
 - [ ] Replay the adversarial-archive attacker first, so the privacy side is not judged on A0 alone?
-- [ ] Add IEEE 1609.2 / SCMS sources (the section II references were verified on 2026-12-05).
+- [ ] Add the IEEE 1609.2 and 1609.2.1 standards themselves (Whyte et al. and Boldyreva et al. were added and verified on 2026-12-06).
 - [ ] Release the testbed and the run data with the paper?
