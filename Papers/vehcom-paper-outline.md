@@ -1,18 +1,28 @@
-# Pseudonym Change Policies for V2X: Privacy against Safety (VNC paper outline)
+# Pseudonym Change Policies for V2X: Privacy against Safety (Vehicular Communications paper outline)
 
 Dec 6, 2026 · @Jody Hunt
 
-The paper's claim: a pseudonym change without silence protects little, and silence buys privacy along a curve, not at a threshold. In a mix zone that waits for 2 vehicles, tracking falls from 0.76 without silence to 0.63 at 1–2 s and 0.27 at 3–13 s, while the safety cost stays small up to 3 s and then rises steeply. The results support no single policy; they give the trade-off, and the mix zone beats periodic changes at every silence. Separate authorities, with butterfly key expansion, keep the PKI from tracing which certificates it issued to which vehicle, short of collusion between them; that leaves linking over the air, which only the change policy can defend.
+The paper's claim: a pseudonym change without silence protects little, and silence buys privacy along a curve, not at a threshold. In a mix zone that waits for 2 vehicles, tracking falls from 0.76 without silence to 0.63 at 1–2 s and 0.27 at 3–13 s, while the safety cost stays small up to 3 s and then rises steeply. The results support no single policy; they give the trade-off, and the mix zone beats periodic changes at every silence. Separate authorities, with butterfly key expansion, keep the PKI from tracing which certificates it issued to which vehicle, short of collusion between them; that leaves linking over the air, which only the change policy can defend. The target is Elsevier's Vehicular Communications: a journal article reports all three stages in full, with the sensitivity analyses, all 15 stage A policies and the testbed in detail, where a 6-page conference paper could not.
 
-## Title and abstract
+## Title, abstract, highlights and keywords
 
-Working title: **Where Silence Costs: Pseudonym Change Policies on the Privacy–Safety Frontier in V2X**. Alternative: *Mix Zones, Silent Periods and Stale Neighbours: A Pre-registered Comparison of Pseudonym Change Policies*.
+Working title: **Where Silence Costs: Pseudonym Change Policies on the Privacy–Safety Frontier in Vehicular Networks**. Alternative: *Mix Zones, Silent Periods and Stale Neighbours: A Pre-registered Comparison of Pseudonym Change Policies*.
 
-Draft abstract (about 150 words):
+Draft abstract (about 220 words; the guide allows 250, asks for no citations, and wants any abbreviation defined at first use):
 
-> Pseudonym changes protect a vehicle's location privacy only if an eavesdropper cannot link the old identity to the new one, and silent periods help at the cost of stale information for neighbours. We compare pseudonym change policies on both sides at once, on a testbed of real ETSI ITS stations (Vanetza) with a per-run PKI and an eavesdropper replaying recorded CAMs. With separate authorities and butterfly key expansion, the PKI cannot, short of collusion, trace which certificates went to which vehicle, so the threat left is linking on the air. Privacy is tracking success against the stronger of a position-and-timing attacker and a guessing attacker; safety is the stale share and a new conflict exposure share, the share of near-conflict time in which a vehicle's information about the other is stale. A frontier rule with paired bootstrap tests, fixed before the runs, screens 15 policies at 12 vehicles, tests five across 4, 8 and 12 vehicles, and maps silences from 0.5 to 12 s (708 runs). Without silence an attacker follows three changes in four. A mix zone waiting for 2 vehicles dominates periodic changes at every silence; along the silence, tracking falls from 0.76 to 0.22 while the safety cost stays small below 3 s and then rises steeply.
+> Pseudonym changes protect a vehicle's location privacy only if an eavesdropper cannot link the old identity to the new one, and silent periods help at the cost of stale information for neighbours. We compare pseudonym change policies on both sides at once, on a testbed of real ETSI intelligent transport system (ITS) stations (Vanetza) with a per-run public key infrastructure (PKI) and an eavesdropper replaying recorded cooperative awareness messages (CAMs). With separate authorities and butterfly key expansion, the PKI cannot, short of collusion, trace which certificates went to which vehicle, so the threat left is linking on the air. Privacy is tracking success against the stronger of a position-and-timing attacker and a guessing attacker; safety is the stale share and a new conflict exposure share, the share of near-conflict time in which a vehicle's information about the other is stale. A frontier rule with paired bootstrap tests, fixed before the runs, screens 15 policies at 12 vehicles, tests five across 4, 8 and 12 vehicles, and maps silences from 0.5 to 12 s (708 runs). Without silence an attacker follows three changes in four. A mix zone waiting for 2 vehicles dominates periodic changes at every silence; along the silence, tracking falls from 0.76 to 0.22 while the safety cost stays small below 3 s and then rises steeply.
 
-## I. Introduction
+Highlights (3 to 5 bullets of at most 85 characters each including spaces, in a separate editable file with "highlights" in its name):
+
+- Without silence, an eavesdropper follows three pseudonym changes in four
+- A mix zone for 2 vehicles beats periodic changes at every density and silence
+- Silence trades privacy for safety along a curve, not at a threshold
+- New safety measure: near-conflict time with stale information about the other
+- Real ETSI stations, a per-run PKI and a frontier test fixed before the runs
+
+Keywords (1 to 7, in English; V2X is an established abbreviation): V2X; pseudonym change; location privacy; mix zone; silent period; cooperative awareness message; butterfly key expansion.
+
+## 1. Introduction
 
 The introduction argues that pseudonym change policies are usually judged on privacy alone, and that the silence they rely on has a safety cost that depends on where it falls.
 
@@ -25,9 +35,9 @@ The introduction argues that pseudonym change policies are usually judged on pri
   2. A frontier comparison of 15 policies with a dominance rule on paired bootstrap intervals, fixed in advance.
   3. Results across 4, 8 and 12 vehicles and silences of 0.5 to 12 s: the 2-vehicle mix zone beats periodic changes at every density and every silence, and tracking and safety cost form a curve along the silence on which no single policy is best.
   4. A testbed of unmodified ETSI stations (Vanetza) with real signing, a per-run PKI with butterfly key expansion in which each vehicle derives its own keys, so the PKI never holds them, and a replaying eavesdropper.
-- **Paper map.** One sentence on sections II to VIII.
+- **Paper map.** One sentence on Sections 2 to 8.
 
-## II. Related work
+## 2. Related work
 
 Prior work defines the policies and measures privacy well; the safety side is measured rarely, and never on a frontier with the privacy side. All eleven references were checked against publisher metadata (Crossref) or the authors' repositories on 2026-12-05 and 06; the closest prior work, Lefevre et al., argues that silence longer than about 2 s hurts intersection collision avoidance, and the paper answers it with silences of 0.5 to 3 s.
 
@@ -47,7 +57,9 @@ Prior work defines the policies and measures privacy well; the safety side is me
 
 One paragraph closes the section: what is new is the joint measurement, the dominance rule beyond noise, the result that the policy ranking holds across densities, and the trade-off mapped along the length of the silence.
 
-## III. System and attacker model
+A journal review is expected to be broader; widen it, checking each new reference as above. Areas to add: SCMS linkage values and revocation; cryptographic mix zones since Freudiger et al.; tracking attacks beyond multi-hypothesis tracking; safety effects of pseudonym schemes beyond intersections; V2X simulation frameworks (Artery, Veins); and CAM generation rules (ETSI EN 302 637-2).
+
+## 3. System and attacker model
 
 The testbed runs real ETSI ITS station software, so the CAMs, signatures and certificate handling are those of an implementation, not a model of one.
 
@@ -61,9 +73,9 @@ The testbed runs real ETSI ITS station software, so the CAMs, signatures and cer
 - **Out of scope: the issuer.** The model takes issuance as unlinkable, as separate authorities with butterfly keys provide when they do not collude. An insider holding the issuance log would link every change it hears, at any policy and any silence.
 - **Ground truth.** True positions recorded 5 times a second; each run's attackers are replayed on the same frames.
 
-## IV. Method
+## 4. Method
 
-Every measure, the frontier rule, the hypotheses and the precision rule were fixed before the runs; the paper says so, lists the three dated amendments, and names the one decision made after the results (to recommend no single policy, V-C).
+Every measure, the frontier rule, the hypotheses and the precision rule were fixed before the runs; the paper says so, lists the three dated amendments, and names the one decision made after the results (to recommend no single policy, Section 5.3).
 
 - **Policies.** Change trigger (periodic every 30 s or 10 s from a random phase; mix zone with at least 1 or 2 vehicles; dynamic mix zone at its defaults: 2 vehicles within 50 m, at most every 30 s) × silent period (none, 3–13 s, 6–12 s): 15 policies and a baseline without changes. Stage C adds 0.5–1, 1–2 and 2–3 s for the 2-vehicle mix zone and periodic 30 s.
 - **Privacy.** Tracking success: correct links over changes made, for the stronger attacker.
@@ -74,11 +86,11 @@ Every measure, the frontier rule, the hypotheses and the precision rule were fix
 - **Stage B selection.** Practical policies only (stale at most half the time), each trigger once, within a trigger the most sensitivity frontiers.
 - **Sensitivity.** TTC 3 and 5 s, staleness 0.5 and 2 s, each safety measure alone, each attacker alone.
 
-## V. Results
+## 5. Results
 
 Stage A puts 7 of 15 policies on the frontier at 12 vehicles; stage B shows the frontier's two ends hold at every density and speed; stage C maps tracking and cost along the length of the silence.
 
-**A. Screening at 12 vehicles (stage A, 192 runs).** The frontier, mean \[95 % interval\]:
+**5.1 Screening at 12 vehicles (stage A, 192 runs).** The frontier, mean \[95 % interval\]:
 
 | Policy | Tracking success | Stale share | Conflict exposure share |
 | --- | --- | --- | --- |
@@ -94,7 +106,9 @@ Stage A puts 7 of 15 policies on the frontier at 12 vehicles; stage B shows the 
 - The 2-vehicle mix zone with 3–13 s has under half the stale share of periodic 30 s with the same silence (10.9 against 24.3 %) at the same exposure share (34.5 against 35.2 %): it goes silent where vehicles meet.
 - Periodic 10 s with silence tracks least by keeping vehicles silent 70 to 81 % of the time; 75 to 87 % of warnings lost or late. Practical criterion: excluded from stage B.
 
-**B. Across densities (stage B, 432 runs).** Tracking success (stronger attacker):
+**Journal version:** Fig. 2 shows all 15 policies with intervals, not only the 7 on the frontier; their full table goes to supplementary material (Table S1) so the article does not repeat it, and the first stage A design goes to Appendix A (Table A.1).
+
+**5.2 Across densities (stage B, 432 runs).** Tracking success (stronger attacker):
 
 | Policy | 4 eq | 4 spr | 8 eq | 8 spr | 12 eq | 12 spr | Stale share |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -111,7 +125,7 @@ Stage A puts 7 of 15 policies on the frontier at 12 vehicles; stage B shows the 
 - **Reproduction:** the stage A condition on new seeds lands within stage A's intervals for every measure but the dynamic zone's tracking (0.23 against 0.21).
 - **Sensitivity:** at 12 vehicles with spread speeds the frontier is unchanged under TTC 3 and 5 s and staleness 0.5 and 2 s.
 
-**C. Short silences (stage C, 144 runs at 12 vehicles, spread speeds).** Means over 12 seeds; \* on the primary frontier:
+**5.3 Short silences (stage C, 144 runs at 12 vehicles, spread speeds).** Means over 12 seeds; \* on the primary frontier:
 
 | Trigger, silence | A0 | Guessing | Stale share | Conflict exposure share | Conflicts missed per run |
 | --- | --- | --- | --- | --- | --- |
@@ -134,7 +148,7 @@ Stage A puts 7 of 15 policies on the frontier at 12 vehicles; stage B shows the 
 - **Hypotheses:** C1 (mix zone under 2 s at the guessing level) holds at 1–2 s, not at 0.5–1 s; C2 (periodic above guessing) holds; C3 (stale time = silence less 1 s) holds with 0.5 to 0.8 s instead; C4 (no exposure cost at 0.5–1 s) fails by 0.4 to 0.7 points.
 - **Decision rule, reported as fixed:** the 1–2 s zone meets C1 and is on the frontier, so the rule picks it over 3–13 s. C1 was met because the guessing level rose to 0.63, not because 1–2 s protects as 3–13 s does (0.63 against 0.27). Decided after the results: the paper recommends no single policy and presents the curve.
 
-## VI. Discussion
+## 6. Discussion
 
 The practical answer is a trade-off, not one policy: where to change is settled (the mix zone), how long to stay silent is a choice of how much safety to give for how much privacy.
 
@@ -147,10 +161,11 @@ The practical answer is a trade-off, not one policy: where to change is settled 
 - **Against Lefevre et al. (VNC 2013).** They found intersection collision avoidance needs silence under about 2 s. Here a silence under 2 s does cost little (no warning lost, no conflict missed, 3 points of exposure share) but protects little (tracking 0.63 to 0.73 against 0.76 without silence). Their conflict holds, as a curve rather than a cliff.
 - **Issuance unlinkability and change policies compose; neither replaces the other.** With separate authorities and butterfly keys the PKI cannot, short of collusion, trace which certificates it issued to which vehicle; without that a change policy protects nothing against the issuer, at any silence. With issuance closed, the results measure what is left: kinematic linking on the air, 0.73 to 0.76 of changes without silence. Issuance unlinkability is what makes a change policy worth having, and a policy with silence is what makes it count against an eavesdropper.
 - **Unlinkable certificates alone do not prevent tracking.** Every change here is complete (certificate, MAC, stationId, CAM timer phase), yet without silence an attacker follows 0.73 to 0.76 of changes at every density: while CAMs stay readable, it links by kinematics. Only silences of about 2 s or more reduced tracking well below that. Mechanisms that hide CAMs instead of stopping them (cryptographic mix zones) were not evaluated, so this is not a claim that silence is necessary in general.
+- **Outlook: post-quantum PKI and encrypted CAMs.** Post-quantum signatures make CAMs about ten times larger, which a lossless testbed cannot weigh, and encrypted CAMs would change the attacker from an outsider to a key holder. The privacy findings should hold while CAMs stay readable; the safety numbers will not. A follow-up study is proposed (Papers/study-proposal-v2.md).
 
-## VII. Limitations and threats to validity
+## 7. Limitations and threats to validity
 
-The largest threat a VNC reviewer will raise is the lossless channel; the paper should say what it likely changes.
+The largest threat a reviewer will raise is the lossless channel; the paper should say what it likely changes.
 
 - **Channel.** No packet loss with distance or congestion: warnings are lost only to silence. Expected effect: losses add to every policy's gaps alike, so the ranking may hold while the levels rise.
 - **Scenario.** One crossing, 10-minute runs, at most 12 vehicles; no road network or trips of hours. The short silences ran at 12 vehicles only; with fewer vehicles the curve is likely higher.
@@ -162,7 +177,7 @@ The largest threat a VNC reviewer will raise is the lossless channel; the paper 
 - **Host artefacts.** Disk stalls of the host showed as 17 outages of 10 to 41 s in stages B and C, left out of every measure; all fell in mix-zone and dynamic-zone runs for a reason not yet found. Report it, with the exclusion rule.
 - **Analysis amendments.** Three, dated, each changing only which gaps or stretches count as unexplained or as outages; none changed a frontier. One decision after the results: no single policy is recommended, because the pre-registered rule's C1 was met by a rising guessing level.
 
-## VIII. Conclusion and future work
+## 8. Conclusion and future work
 
 The conclusion restates the trade-off in two sentences (the mix zone as the trigger, the silence as a dial between privacy and safety), then names the next steps.
 
@@ -176,25 +191,47 @@ The conclusion restates the trade-off in two sentences (the mix zone as the trig
 
 ## Figures and tables
 
-Seven exhibits fit a 6-page VNC paper; every one comes from data already on the host.
+Eight exhibits in the article and one supplementary table, each number shown once: the guide asks that tables not repeat results given elsewhere. The tables in Section 5 of this outline are working notes; in the article their numbers appear in these exhibits. Every exhibit comes from data already on the host.
 
 | Exhibit | Shows | Data |
 | --- | --- | --- |
-| Fig. 1 | the testbed: stations, PKI, eavesdropper, recorder, probe | drawn from the architecture |
-| Fig. 2 | stage A frontier: tracking against conflict exposure share, 15 policies with intervals, the frontier drawn through, guessing level marked | \~/vnap-sweeps/joint-stage-a2/frontier.json |
-| Fig. 3 | stage B: tracking against stale share, one panel per condition (6), the 5 policies | \~/vnap-sweeps/joint-stage-b/frontier.json |
-| Fig. 4 | tracking success against vehicle count, one line per policy, equal and spread | joint-stage-b/frontier.json |
-| Fig. 5 | stage C: tracking (A0 and guessing), stale share and conflict exposure share against mean silence (0 to 9 s), one line per trigger, with intervals: the paper's central figure | \~/vnap-sweeps/joint-stage-c/frontier.json, sweep.json |
-| Table I | stage A frontier (section V-A) | joint-stage-a2/frontier.txt |
-| Table II | frontier membership per condition, primary and sensitivity | joint-stage-b/frontier.json |
+| Fig. 1 | the testbed: stations, PKI, eavesdropper, recorder, probe (Section 3) | drawn from the architecture |
+| Fig. 2 | stage A frontier: tracking against conflict exposure share, 15 policies with intervals, the frontier drawn through, guessing level marked (Section 5.1) | \~/vnap-sweeps/joint-stage-a2/frontier.json |
+| Fig. 3 | stage B: tracking success against vehicle count, one line per policy, equal and spread speeds (Section 5.2) | joint-stage-b/frontier.json |
+| Table 1 | stage B: frontier membership per condition, primary and each sensitivity variant, with each policy's stale share (Section 5.2) | joint-stage-b/frontier.json |
+| Fig. 4 | stage C: tracking (A0 and guessing), stale share and conflict exposure share against mean silence (0 to 9 s), one line per trigger, with intervals: the central figure (Section 5.3) | joint-stage-c/frontier.json, sweep.json |
+| Table 2 | stage C: guessing candidates per change and conflicts missed per run, the two measures Fig. 4 does not show (Section 5.3) | overhead.json per run |
+| Table A.1 | Appendix A: the first stage A design (4 vehicles, superseded conflict measure) and why it was replaced | \~/vnap-sweeps/joint-stage-a |
+| Table S1 | supplementary material: all 15 stage A policies and the baseline on every measure, with intervals | joint-stage-a2/frontier.json |
 
-The existing frontier SVGs (frontier-\<condition>.svg) are a starting point for Figs. 2 and 3; they need IEEE column width and font sizes.
+Formats the guide asks for: each figure a separate vector file (EPS or PDF, fonts embedded) named Figure\_1, Figure\_2 and so on, with a caption (a brief title and a description), in colours readable with impaired colour vision; tables as editable text with captions, numbered in order of first citation, without vertical rules or shading. The earlier six-panel stage B plot is dropped: the guide discourages several graphs in one file, and Fig. 3 with Table 1 carries the same results. The existing frontier SVGs (frontier-\<condition>.svg) are a starting point for Fig. 2. The plots are drawn by scripts from the run data, which the guide's policy on AI and figures allows; a figure made with generative AI must say so in its caption.
+
+## Submission requirements
+
+From the journal's guide for authors (Papers/GuideForAuthors-VehicularCommunications-Elsevier.pdf). The article must carry the following.
+
+- **Review:** single anonymized, so the author names and the testbed's repository link can stay in the manuscript.
+- **Files:** LaTeX source (.tex; a PDF is not a source file); double-column layout is allowed for LaTeX. Elsevier's elsarticle class is the usual template.
+- **Title page:** a concise title, avoiding abbreviations where possible; each author's given and family names; affiliations with full postal address and country; one corresponding author, with email address.
+- **Abstract:** at most 250 words and able to stand alone: purpose, procedures, main findings with their statistical significance, conclusions. No references; abbreviations defined at first use.
+- **Keywords:** 1 to 7, in English.
+- **Highlights (encouraged):** 3 to 5 bullets of at most 85 characters each including spaces, in a separate editable file with "highlights" in its name.
+- **Graphical abstract (encouraged):** a separate file at least 1328 pixels wide, readable at 13 cm, in TIFF, EPS, PDF or MS Office format; a reduced Fig. 4 is the candidate.
+- **Structure:** numbered sections (1, 1.1, 1.1.1) and cross-references by number; the abstract unnumbered; appendices A, B with Table A.1, Fig. A.1; equations editable and numbered, displayed separately (the conflict exposure share as Eq. (1)).
+- **References:** numbered in square brackets in order of first citation, in the guide's style ("J. van der Geer, T. Handgraaf, R.A. Lupton, title, J. Sci. Commun. 163 (2020) 51–59. https://doi.org/…"), journal names abbreviated by LTWA, DOIs where available, web references with the date last accessed. The related-work table's IEEE-style entries need reformatting.
+- **Software and data references:** cite Vanetza, C-ITS-PKI and the testbed itself as software (creator, title, repository, version, persistent identifier), and the run data as a \[dataset\] reference.
+- **Research data (required, Option C):** deposit the run data in a repository and link it at submission, or publish a statement of why it cannot be shared.
+- **Declarations:** competing interests (the declarations tool, uploaded as .docx); funding, or the standard sentence "This research did not receive any specific grant from funding agencies in the public, commercial, or not-for-profit sectors."; CRediT author contributions; acknowledgements in their own section directly before the references.
+- **Generative AI:** a section titled "Declaration of generative AI and AI-assisted technologies in the manuscript preparation process", before the references, naming the tool and its purpose. This project used Claude (Anthropic) for analysis code, results write-ups and drafting; the authors review all of it and take responsibility. An AI tool cannot be an author.
+- **Language:** British or American English, not both. The outline spells British (neighbours, favours, artefacts); keep that throughout.
+- **Optional:** a free preprint on SSRN at submission; a co-submitted data article in Data in Brief or MethodsX describing the testbed and the run data.
 
 ## Open questions
 
-- [ ] Authors, affiliations and the VNC year and deadline to aim for.
-- [ ] Include the first stage A design (4 vehicles, superseded conflict measure), or leave it to a footnote?
-- [ ] Run Artery before submission, or submit on the lossless testbed and name it as future work?
+- [ ] Authors, affiliations and the corresponding author, and when to submit (a journal sets no deadline).
+- [ ] Keep the first stage A design (4 vehicles, superseded conflict measure) as an appendix (Table A.1), or drop it?
+- [ ] Run Artery before submission, or submit on the lossless testbed and name it as future work? A journal review is more likely than a conference one to insist on a channel model.
 - [ ] Replay the adversarial-archive attacker first, so the privacy side is not judged on A0 alone?
 - [ ] Add the IEEE 1609.2 and 1609.2.1 standards themselves (Whyte et al. and Boldyreva et al. were added and verified on 2026-12-06).
-- [ ] Release the testbed and the run data with the paper?
+- [ ] Which repository for the testbed and the run data (Zenodo gives DOIs), and how much of the run data to deposit? The guide requires a deposit or a published reason why not.
+- [ ] Post a preprint on SSRN at submission, and co-submit a data article (Data in Brief) on the testbed and the run data?
