@@ -119,6 +119,8 @@ Stage A puts 7 of 15 policies on the frontier at 12 vehicles; stage B shows the 
 | mix zone 2 veh, 6–12 s | 0.44 | 0.44 | 0.32 | 0.29 | 0.24 | 0.22 | 8.3–12.5 % |
 | dynamic zone, 6–12 s | 0.46 | 0.47 | 0.25 | 0.26 | 0.23 | 0.23 | 15.8–24.0 % |
 
+The table has no conflict exposure share column because only 12 vehicles with spread speeds reach the 200 encounters per policy the share needs. The fewest encounters of any policy were 22 (4 eq), 26 (4 spr), 96 (8 eq), 146 (8 spr), 168 (12 eq) and 350 (12 spr), so the other five frontiers are on tracking success and stale share alone. At 12 spr the share is quoted below and in Section 5.3.
+
 - **Frontier ends hold:** periodic 30 s without silence and the 2-vehicle zone with 3–13 s are on all six frontiers.
 - **Margins move:** the 6–12 s zone joins from 8 vehicles; the dynamic zone only at 8 vehicles with equal speeds.
 - **Mix zone beats periodic with the same silence everywhere:** lower tracking (beyond chance in 5 of 6 conditions) at a third to half the stale share; same exposure share where measurable (33.9 against 35.0 %).
