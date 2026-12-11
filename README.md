@@ -59,7 +59,7 @@ The whole picture, with networks and trust boundaries, is in [docs/architecture.
 | `service/` | the HTTP API (`vnapapi/`), web UI (`ui/`), deployment files (`deploy/`), configuration, tests |
 | `certs/` | committed **test** certificate sets: `certify/` (v2) and `c-its-pki/` (v3) |
 | `external/C-ITS-PKI/` | git submodule: the PKI library used by the per-run PKI |
-| `scripts/` | `build/` (image, diffs), `vm/` (development VM helpers), `certs/` (certify tools), `docs-check.py` |
+| `scripts/` | `build/` (image, diffs), `vm/` (development VM helpers), `certs/` (certify tools), `papers/` (paper figures), `docs-check.py` |
 | `docs/` | installation, build, operations, reference, functional descriptions, patch documentation |
 | `results/` | test summaries of the privacy scenarios |
 | `Specs/` | product requirements, privacy paper, the repository plan |
