@@ -19,7 +19,7 @@ from matplotlib.patches import FancyBboxPatch, Rectangle
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "Papers", "testbed-architecture.pdf")
 CM = 1 / 2.54
-X0, X1, Y0, Y1 = -0.8, 22.2, -5.3, 9.5
+X0, X1, Y0, Y1 = -0.1, 22.2, -5.7, 10.8
 
 C = {
     "base": "#dcdcdc", "nap": "#b2d5ec", "patch": "#f5d899",
@@ -68,21 +68,49 @@ def label(x, y, t, ha="left", va="center", size=4.8):
             bbox=dict(fc="white", ec="none", pad=0.4, alpha=0.85))
 
 
-# networks
-ax.plot([0, 22], [7.0, 7.0], color=BUS, lw=3.2, solid_capstyle="butt", zorder=1)
-label(0.1, 6.82, "control network vnapctl0 (MQTT over IP)", va="center")
-ax.plot([0, 22], [-0.6, -0.6], color=BUS, lw=3.2, solid_capstyle="butt", zorder=1)
-label(22, -0.38, "message network vanetzalan0 (Docker bridge; GeoNetworking frames, ethertype 0x8947)",
-      ha="right")
+# layout: message network and its containers on top, the station centred, the control network
+# and its clients at the bottom
+SX0, SX1, SY0, SY1 = 4.75, 17.25, 0.6, 7.0   # station container
+MSG, CTL = 7.6, 0.0                           # network buses
+BUS_X0 = 3.2
+
+
+def bus(y, name, iface, detail):
+    ax.plot([BUS_X0, 22], [y, y], color=BUS, lw=3.2, solid_capstyle="butt", zorder=1)
+    ax.text(3.0, y + 0.12, f"{name}\n{iface}", ha="right", va="bottom", fontsize=6.5,
+            fontweight="bold", linespacing=1.1)
+    ax.text(3.0, y - 0.1, detail, ha="right", va="top", fontsize=4.8, linespacing=1.1)
+
+
+bus(MSG, "Message network", "vanetzalan0", "Docker bridge;\nGeoNetworking frames\n(ethertype 0x8947)")
+bus(CTL, "Control network", "vnapctl0", "MQTT over IP")
 
 # station container
-ax.add_patch(FancyBboxPatch((0, 0.2), 12.5, 6.4, boxstyle="round,pad=0,rounding_size=0.1",
+ax.add_patch(FancyBboxPatch((SX0, SY0), SX1 - SX0, SY1 - SY0,
+                            boxstyle="round,pad=0,rounding_size=0.1",
                             fc="white", ec="black", lw=1.2, zorder=1))
-ax.text(6.25, 6.3, "Station container (vnap:latest): OBUs and RSU", ha="center", va="center",
-        fontsize=7, fontweight="bold")
-for y, t in [(5.2, "vnap-secure patches"), (3.3, "Vanetza-NAP"), (1.45, "Vanetza")]:
-    ax.text(-0.35, y, t, rotation=90, ha="center", va="center", fontsize=5.5, style="italic")
+ax.text((SX0 + SX1) / 2, SY1 - 0.3, "Station container (vnap:latest): OBUs and RSU",
+        ha="center", va="center", fontsize=7, fontweight="bold")
+Y_BASE, Y_NAP, Y_PATCH = 5.65, 3.8, 1.85
+for y, t in [(Y_BASE, "Vanetza"), (Y_NAP, "Vanetza-NAP"), (Y_PATCH, "vnap-secure patches")]:
+    ax.text(SX0 - 0.35, y, t, rotation=90, ha="center", va="center", fontsize=5.5, style="italic")
 
+base = [
+    ["Raw-socket", "link layer"],
+    ["GeoNetworking", "router"],
+    ["BTP"],
+    ["DCC"],
+    ["Security: sign,", "verify (TS 103 097", "v2, v3)"],
+    ["ASN.1 (asn1c)"],
+]
+nap = [
+    ["socktap", "applications:", "CAM, DENM, CPM,", "VAM, …"],
+    ["JSON ↔ ASN.1", "(JER-RapidJSON)"],
+    ["Pub/sub: MQTT,", "DDS, Zenoh"],
+    ["Embedded", "Mosquitto broker", "(vanetza/… topics)"],
+    ["Multi-link;", "RSSI reader"],
+    ["Docker image;", "entrypoint", "(environment)"],
+]
 patches = [
     ["Full-chain", "verification (v3);", "startup checks"],
     ["Pseudonym pool;", "ID change", "service (TS", "102 723-8)"],
@@ -92,97 +120,82 @@ patches = [
     ["PKI channel;", "butterfly key", "derivation"],
     ["Thread-safety", "fixes; operation", "counters"],
 ]
-for i, t in enumerate(patches):
-    box(1.025 + i * 1.75, 5.2, 1.65, 1.3, "patch", t, size=5)
-
-nap = [
-    ["socktap", "applications:", "CAM, DENM, CPM,", "VAM, …"],
-    ["JSON ↔ ASN.1", "(JER-RapidJSON)"],
-    ["Pub/sub: MQTT,", "DDS, Zenoh"],
-    ["Embedded", "Mosquitto broker", "(vanetza/… topics)"],
-    ["Multi-link;", "RSSI reader"],
-    ["Docker image;", "entrypoint", "(environment)"],
-]
-base = [
-    ["Raw-socket", "link layer"],
-    ["GeoNetworking", "router"],
-    ["BTP"],
-    ["DCC"],
-    ["Security: sign,", "verify (TS 103 097", "v2, v3)"],
-    ["ASN.1 (asn1c)"],
-]
-for i, t in enumerate(nap):
-    box(1.175 + i * 2.05, 3.3, 1.95, 1.2, "nap", t)
 for i, t in enumerate(base):
-    box(1.175 + i * 2.05, 1.45, 1.95, 1.2, "base", t)
+    box(SX0 + 1.175 + i * 2.05, Y_BASE, 1.95, 1.2, "base", t)
+for i, t in enumerate(nap):
+    box(SX0 + 1.175 + i * 2.05, Y_NAP, 1.95, 1.2, "nap", t)
+for i, t in enumerate(patches):
+    box(SX0 + 1.025 + i * 1.75, Y_PATCH, 1.65, 1.3, "patch", t, size=5)
 
-arrow((5.5, 0.2), (5.5, -0.6))
-label(5.6, -0.2, "signed CAMs, DENMs")
-arrow((10.0, 6.6), (10.0, 7.0))
-label(10.1, 6.8, "MQTT, second interface (OBUs only)")
+arrow((8.25, SY1), (8.25, MSG))
+label(8.35, (SY1 + MSG) / 2, "signed CAMs, DENMs")
+arrow((14.75, SY0), (14.75, CTL))
+label(14.85, (SY0 + CTL) / 2, "MQTT, second interface (OBUs only)")
 
-# control network containers
-H = 1.5
-broker = box(2.2, 8.6, 3.8, H, "helper", ["(Mosquitto, pseudo-ctl):", "pseudonym change events"],
-             title="Control broker and event client")
-mob = box(6.9, 8.6, 3.8, H, "helper",
-          ["(vnap-mobility): routes, random", "turns; fixed and dynamic", "mix zones"],
-          title="Mobility client")
-pki = box(14.8, 8.6, 3.8, H, "helper",
-          ["(vnap-pki): CA hierarchy,", "butterfly AT batches, issue log"], title="Per-run PKI")
-cits = box(20.0, 8.6, 3.8, H, "cits",
-           ["(git submodule): src/ modules pki,", "certificates, crypto (butterfly", "expansion), types"],
-           title="C-ITS-PKI")
-
-arrow(south(broker), (2.2, 7.0))
-label(2.3, 7.4, "all control topics")
-arrow(south(mob), (6.9, 7.0))
-label(7.0, 7.4, "vnap/position/<id>;\nvnap/pseudonym/<id>/change")
-arrow(south(pki), (14.8, 7.0))
-label(14.7, 7.4, "vnap/pki/<id>/request,\n…/batch", ha="right")
-arrow((cits[0] - 1.9, 8.6), (pki[0] + 1.9, 8.6), style="-|>", dashed=True)
-label(17.4, 8.85, "built into\nimage", ha="center", va="bottom")
-
-# per-run PKI volume
-vol = box(16.5, 4.3, 4.0, 1.4, "white",
-          ["CA and station certificates;", "vehicles' secrets for key derivation"],
-          title="Per-run PKI volume", dashed=True)
-arrow((16.0, south(pki)[1]), (16.0, north(vol)[1]), style="-|>", dashed=True)
-label(16.1, 5.6, "writes at start")
-arrow((vol[0] - 2.0, 4.3), (12.5, 4.3), style="-|>", dashed=True)
-label(13.5, 3.85, "each station mounts\nits own directory and\nthe public certificates",
-      ha="center", va="top")
-
-# message network containers
-rsu = box(1.8, -2.3, 2.8, 1.5, "white", ["(vnap:latest);", "message network only"], title="RSU")
-eav = box(6.0, -2.3, 3.8, 1.5, "helper",
+# message network containers (top)
+YT = 9.25
+rsu = box(6.0, YT, 2.8, 1.5, "white", ["(vnap:latest);", "message network only"], title="RSU")
+eav = box(10.5, YT, 3.8, 1.5, "helper",
           ["(vnap-eavesdropper): passive; raw", "socket, GeoNetworking frames only"],
           title="Eavesdropper")
-col = box(10.5, -2.3, 4.2, 1.5, "helper",
+col = box(15.0, YT, 4.2, 1.5, "helper",
           ["(vnap-collector): receptions and", "security reports; warning", "probe (DENMs)"],
           title="Collector")
-orch = box(17.0, -2.3, 4.6, 1.5, "helper",
-           ["multi-user service: start, stop, check runs;", "score tracking against ground truth", "(station logs, PKI issue log)"],
-           title="vnapctl / vnapsim and service", dashed=True)
+arrow(south(rsu), (6.0, MSG))
+arrow((10.5, MSG), south(eav), style="-|>")
+label(10.6, 8.05, "receive only")
+arrow(south(col), (15.0, MSG))
+label(15.1, 8.05, "MQTT over IP to each\nstation's embedded broker")
 
-arrow(north(rsu), (1.8, -0.6))
-arrow((6.0, -0.6), north(eav), style="-|>")
-label(6.1, -1.1, "receive only")
-arrow(north(col), (10.5, -0.6))
-label(10.6, -1.1, "MQTT over IP to each\nstation's embedded broker")
-ybot = south(eav)[1] - 0.5
-ax.plot([6.0, 6.0, 17.0], [south(eav)[1], ybot, ybot], color="black", lw=0.9, ls=(0, (3, 2)))
-arrow((17.0, ybot), south(orch), style="-|>", dashed=True)
-label(11.5, ybot - 0.05, "links and tracks for scoring", va="top")
+# orchestration (left of the station), fed by the eavesdropper's links
+orch = box(2.15, 3.8, 3.8, 1.9, "helper",
+           ["multi-user service: start,", "stop, check runs; score", "tracking against ground truth",
+            "(station logs, PKI issue log)"],
+           title="vnapctl / vnapsim and service", dashed=True)
+ytop = north(eav)[1] + 0.45
+ax.plot([10.5, 10.5, 3.6], [north(eav)[1], ytop, ytop], color="black", lw=0.9, ls=(0, (3, 2)))
+arrow((3.6, ytop), (3.6, north(orch)[1]), style="-|>", dashed=True)
+label(7.0, ytop + 0.05, "links and tracks for scoring", ha="center", va="bottom")
+
+# control network containers (bottom)
+YB = -1.6
+broker = box(4.5, YB, 3.8, 1.5, "helper", ["(Mosquitto, pseudo-ctl):", "pseudonym change events"],
+             title="Control broker and event client")
+mob = box(9.2, YB, 3.8, 1.5, "helper",
+          ["(vnap-mobility): routes, random", "turns; fixed and dynamic", "mix zones"],
+          title="Mobility client")
+pki = box(19.0, YB, 3.8, 1.5, "helper",
+          ["(vnap-pki): CA hierarchy,", "butterfly AT batches, issue log"], title="Per-run PKI")
+cits = box(19.0, -3.75, 3.8, 1.5, "cits",
+           ["(git submodule): src/ modules pki,", "certificates, crypto (butterfly", "expansion), types"],
+           title="C-ITS-PKI")
+arrow(north(broker), (4.5, CTL))
+label(4.6, -0.42, "all control topics")
+arrow(north(mob), (9.2, CTL))
+label(9.3, -0.42, "vnap/position/<id>;\nvnap/pseudonym/<id>/change")
+arrow(north(pki), (19.0, CTL))
+label(18.9, -0.42, "vnap/pki/<id>/request,\n…/batch", ha="right")
+arrow(north(cits), south(pki), style="-|>", dashed=True)
+label(19.1, (north(cits)[1] + south(pki)[1]) / 2, "built into image")
+
+# per-run PKI volume (right of the station)
+vol = box(19.9, 3.6, 3.6, 1.4, "white",
+          ["CA and station certificates;", "vehicles' secrets for", "key derivation"],
+          title="Per-run PKI volume", dashed=True)
+arrow((20.4, north(pki)[1]), (20.4, south(vol)[1]), style="-|>", dashed=True)
+label(20.5, 1.5, "writes at start")
+arrow((vol[0] - vol[2] / 2, 3.6), (SX1, 3.6), style="-|>", dashed=True)
+label(19.9, north(vol)[1] + 0.12, "each station mounts its own\ndirectory and the public certificates",
+      ha="center", va="bottom")
 
 # legend
 legend = [("base", "Vanetza (base)"), ("nap", "Vanetza-NAP additions"),
           ("patch", "vnap-secure patch set (new files;\nalso modifies Vanetza and\nVanetza-NAP files)"),
           ("helper", "vnap-secure containers and tools"), ("cits", "C-ITS-PKI")]
 for i, (k, t) in enumerate(legend):
-    x = 0.5 + i * 4.4
-    ax.add_patch(Rectangle((x, -4.75), 0.3, 0.3, fc=C[k], ec="black", lw=0.6))
-    ax.text(x + 0.45, -4.6, t, ha="left", va="center", fontsize=5.5)
+    x = 0.3 + i * 4.4
+    ax.add_patch(Rectangle((x, -5.25), 0.3, 0.3, fc=C[k], ec="black", lw=0.6))
+    ax.text(x + 0.45, -5.1, t, ha="left", va="center", fontsize=5.5)
 
 fig.savefig(OUT, dpi=300, facecolor="white")
 print(OUT)
