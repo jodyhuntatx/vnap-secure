@@ -4,7 +4,8 @@ stronger attacker) against the conflict exposure share for the 11 stage C polici
 with spread speeds (periodic changes every 30 s and the 2-vehicle mix zone, each from no silence
 to 3-13 s, the mix zone also with 6-12 s), with 95 % bootstrap intervals on both axes. Policies on
 the primary frontier are filled; the others are open. A thin line joins each trigger's policies
-in order of silence. The baseline without pseudonym changes is the dashed line. Style, canvas and
+in order of silence. The baseline without pseudonym changes is the grey star at tracking success 1, its value by
+definition. Style, canvas and
 margins are those of the stage A and B figures.
 
   scripts/papers/.venv/bin/python scripts/papers/stage-c-frontier.py [frontier.json] [output]
@@ -40,14 +41,18 @@ SILENCES = {"none": ("no silence", "o"), "0.5-1": ("0.5–1 s", "D"), "1-2": ("1
 d = json.load(open(SRC))
 c = d["conditions"][0]
 frontier = set(c["frontier"]["primary"])
-base = c["baseline"]["safety"]["conflict exposure share"]["mean"] * 100
+base = c["baseline"]["safety"]["conflict exposure share"]
 
 # the canvas, title and margins of the stage B figure (stage-b-frontier.py), so the two match
 fig = plt.figure(figsize=(17 * CM, 12.5 * CM))
 ax = fig.add_axes([0.08, 0.1, 0.66, 0.76])
 fig.suptitle("Stage C - Short Silences", x=0.5, y=0.975, fontsize=10, fontweight="bold")
-ax.axvline(base, color="#555555", lw=0.8, ls=(0, (4, 3)), zorder=1)
-ax.text(base + 1, 0.02, "baseline, no\npseudonym changes", fontsize=6, color="#555555", va="bottom")
+# the baseline never changes its pseudonym, so the attacker follows it throughout: tracking success
+# 1 by definition (not measured, so no interval on it), its measured exposure share with interval
+bx = base["mean"] * 100
+ax.errorbar(bx, 1.0, xerr=[[bx - base["lo"] * 100], [base["hi"] * 100 - bx]], fmt="none", ecolor="#777777",
+            elinewidth=0.7, capsize=1.5, zorder=4, clip_on=False)
+ax.plot(bx, 1.0, ls="none", marker="*", ms=9, mfc="#9a9a9a", mec="black", mew=0.7, zorder=5, clip_on=False)
 
 curves = {}
 for p in c["policies"]:
@@ -86,6 +91,8 @@ for s in ("top", "right"):
 handles = [Line2D([], [], color=col, marker="o", ls="none", ms=5, label=n) for n, col in TRIGGERS.values()]
 handles += [Line2D([], [], color="#444444", marker=m, ls="none", ms=5, mfc="white", label=n)
             for n, m in SILENCES.values()]
+handles += [Line2D([], [], ls="none", marker="*", ms=9, mfc="#9a9a9a", mec="black", mew=0.7,
+                   label="baseline: no pseudonym\nchanges (tracked by\ndefinition)")]
 leg = fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.76, 0.5), fontsize=6.5,
                  frameon=False, title="Change trigger, silent period", title_fontsize=6.5, alignment="left")
 fig.canvas.draw()

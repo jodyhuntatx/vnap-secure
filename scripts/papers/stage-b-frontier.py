@@ -2,7 +2,8 @@
 """Draw the stage B figure for the paper (Papers/stage-b-frontier.png, 300 dpi): tracking success (the
 stronger attacker) against the stale share for the 5 policies in each of the 6 conditions (4, 8
 and 12 vehicles, equal and spread speeds), one panel per condition, with 95 % bootstrap intervals
-on both axes. Policies on the condition's primary frontier are filled; the others are open.
+on both axes. Policies on the condition's primary frontier are filled; the others are open. The
+baseline without pseudonym changes is the grey star at tracking success 1, its value by definition.
 
 The x-axis is the stale share, not the conflict exposure share as in stage A: only 12 vehicles
 with spread speeds reach the encounter minimum, so the other five frontiers are on tracking
@@ -64,6 +65,13 @@ for r, (speed, speed_name) in enumerate(ROWS):
             on = p["policy"] in frontier
             ax.plot(x, y, marker=marker, ms=5, mfc=colour if on else "white", mec="black" if on else colour,
                     mew=0.9 if on else 1.2, ls="none", zorder=3, clip_on=False)
+        # the baseline: tracking success 1 by definition (it never changes), its measured stale share
+        b = c["baseline"]["safety"]["stale share"]
+        bx = b["mean"] * 100
+        ax.errorbar(bx, 1.0, xerr=[[bx - b["lo"] * 100], [b["hi"] * 100 - bx]], fmt="none", ecolor="#777777",
+                    elinewidth=0.7, capsize=1.5, zorder=4, clip_on=False)
+        ax.plot(bx, 1.0, ls="none", marker="*", ms=8, mfc="#9a9a9a", mec="black", mew=0.7, zorder=5,
+                clip_on=False)
         ax.set_title(f"{vehicles} vehicles, {speed_name}", fontsize=7)
         ax.set_xlim(0, 30)
         ax.set_ylim(0, 1)
@@ -82,6 +90,8 @@ fig.supylabel("Tracking success (stronger attacker)", x=0.015, y=0.48, fontsize=
 handles = [Line2D([], [], color=col, marker="o", ls="none", ms=5, label=n) for n, col in TRIGGERS.values()]
 handles += [Line2D([], [], color="#444444", marker=m, ls="none", ms=5, mfc="white", label=n)
             for n, m in SILENCES.values()]
+handles += [Line2D([], [], ls="none", marker="*", ms=9, mfc="#9a9a9a", mec="black", mew=0.7,
+                   label="baseline: no pseudonym\nchanges (tracked by\ndefinition)")]
 leg = fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.76, 0.5), fontsize=6.5,
                  frameon=False, title="Change trigger, silent period", title_fontsize=6.5, alignment="left")
 fig.canvas.draw()
