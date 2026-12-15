@@ -8,6 +8,10 @@ tracking success 1, its value by definition. Points of one vehicle count are spr
 sideways so their intervals do not hide each other. Colours, markers, canvas and title follow
 the stage A and C figures.
 
+Each point is the stronger attacker's tracking success; a small black dot inside a point marks
+the guessing attacker as the stronger one ("strongest" in frontier.json), points without one
+are A0's.
+
   scripts/papers/.venv/bin/python scripts/papers/stage-b-vehicles.py [frontier.json] [output]
 
 frontier.json defaults to ~/vnap-sweeps/joint-stage-b/frontier.json (vnapctl frontier)."""
@@ -70,6 +74,9 @@ for k, (speed, title) in enumerate(PANELS):
                         capsize=1.5, zorder=2)
             ax.plot(x, y, marker=marker, ms=5.5, mfc=colour if on else "white", mec="black" if on else colour,
                     mew=0.9 if on else 1.2, ls="none", zorder=3)
+            if p["strongest"] == "guess":   # the guessing attacker is the stronger one here
+                ax.plot(x, y, marker="o", ms=1.9, mfc="black", mec="white", mew=0.4, ls="none", zorder=4,
+                        clip_on=False)
         ax.plot(xs, ys, color=colour, lw=0.8, alpha=0.6, zorder=1)
     ax.set_title(title, fontsize=8)
     ax.set_xlim(2, 14)
@@ -95,7 +102,7 @@ leg = fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.76, 0.5),
                  frameon=False, title="Change trigger, silent period", title_fontsize=6.5, alignment="left")
 fig.canvas.draw()
 box = leg.get_window_extent().transformed(fig.transFigure.inverted())
-fig.text(box.x0 + 0.012, box.y0 - 0.01, "Filled data points are\non the frontier of\ntheir condition",
+fig.text(box.x0 + 0.012, box.y0 - 0.01, "Filled data points are\non the frontier of\ntheir condition\n\nA dot inside a point: the\nguessing attacker is\nstronger; otherwise A0",
          fontsize=6.5, va="top", ha="left")
 
 fig.savefig(OUT, dpi=300, facecolor="white")

@@ -10,6 +10,10 @@ with spread speeds reach the encounter minimum, so the other five frontiers are 
 success and stale share alone, and the stale share is the safety measure every panel's frontier
 uses. Colours and markers are those of the stage A figure (stage-a-frontier.py).
 
+Each point is the stronger attacker's tracking success; a small black dot inside a point marks
+the guessing attacker as the stronger one ("strongest" in frontier.json), points without one
+are A0's.
+
   scripts/papers/.venv/bin/python scripts/papers/stage-b-frontier.py [frontier.json] [output]
 
 frontier.json defaults to ~/vnap-sweeps/joint-stage-b/frontier.json (vnapctl frontier)."""
@@ -65,6 +69,9 @@ for r, (speed, speed_name) in enumerate(ROWS):
             on = p["policy"] in frontier
             ax.plot(x, y, marker=marker, ms=5, mfc=colour if on else "white", mec="black" if on else colour,
                     mew=0.9 if on else 1.2, ls="none", zorder=3, clip_on=False)
+            if p["strongest"] == "guess":   # the guessing attacker is the stronger one here
+                ax.plot(x, y, marker="o", ms=1.9, mfc="black", mec="white", mew=0.4, ls="none", zorder=4,
+                        clip_on=False)
         # the baseline: tracking success 1 by definition (it never changes), its measured stale share
         b = c["baseline"]["safety"]["stale share"]
         bx = b["mean"] * 100
@@ -96,7 +103,7 @@ leg = fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.76, 0.5),
                  frameon=False, title="Change trigger, silent period", title_fontsize=6.5, alignment="left")
 fig.canvas.draw()
 box = leg.get_window_extent().transformed(fig.transFigure.inverted())
-fig.text(box.x0 + 0.012, box.y0 - 0.01, "Filled data points are\non the frontier of\ntheir condition",
+fig.text(box.x0 + 0.012, box.y0 - 0.01, "Filled data points are\non the frontier of\ntheir condition\n\nA dot inside a point: the\nguessing attacker is\nstronger; otherwise A0",
          fontsize=6.5, va="top", ha="left")
 
 fig.savefig(OUT, dpi=300, facecolor="white")
