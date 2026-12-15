@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Draw the testbed architecture figure for the paper (Papers/testbed-architecture.pdf): the
+"""Draw the testbed architecture figure for the paper (Papers/testbed-architecture.png): the
 station image's Vanetza, Vanetza-NAP and vnap-secure patch layers, the helper containers, the
-per-run PKI with C-ITS-PKI, and the two run networks with their channels. Vector PDF with
-embedded fonts, as Elsevier asks for line art; a .png output path gives a 300 dpi raster.
+per-run PKI with C-ITS-PKI, and the two run networks with their channels. A 1000 dpi PNG, the
+resolution Elsevier asks for bitmap line art; a .pdf output path gives vector PDF with embedded
+fonts.
 
   python3 -m venv scripts/papers/.venv
   scripts/papers/.venv/bin/pip install -r scripts/papers/requirements.txt
@@ -17,7 +18,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Rectangle
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
-OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "Papers", "testbed-architecture.pdf")
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "Papers", "testbed-architecture.png")
 CM = 1 / 2.54
 X0, X1, Y0, Y1 = -0.1, 22.2, -5.7, 10.8
 
@@ -197,5 +198,5 @@ for i, (k, t) in enumerate(legend):
     ax.add_patch(Rectangle((x, -5.25), 0.3, 0.3, fc=C[k], ec="black", lw=0.6))
     ax.text(x + 0.45, -5.1, t, ha="left", va="center", fontsize=5.5)
 
-fig.savefig(OUT, dpi=300, facecolor="white")
+fig.savefig(OUT, dpi=1000, facecolor="white")
 print(OUT)
