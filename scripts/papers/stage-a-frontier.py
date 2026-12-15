@@ -43,7 +43,8 @@ frontier = set(c["frontier"]["primary"])
 base = c["baseline"]["safety"]["conflict exposure share"]["mean"] * 100
 
 fig = plt.figure(figsize=(16 * CM, 11 * CM))
-ax = fig.add_axes([0.09, 0.11, 0.62, 0.84])
+ax = fig.add_axes([0.09, 0.11, 0.62, 0.79])
+fig.suptitle("Stage A - Policy Screening", x=0.5, y=0.975, fontsize=10, fontweight="bold")
 ax.axvline(base, color="#555555", lw=0.8, ls=(0, (4, 3)), zorder=1)
 ax.text(base + 1, 0.02, "baseline, no\npseudonym changes", fontsize=6, color="#555555", va="bottom")
 
