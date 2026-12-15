@@ -3,8 +3,8 @@
 stronger attacker) against the conflict exposure share for the 15 policies at 12 vehicles with
 spread speeds, with 95 % bootstrap intervals on both axes. Policies on the primary frontier (on
 tracking success, stale share and conflict exposure share together) are filled; the others are
-open. The baseline without changes is the dashed line. Labels run diagonally so that they do
-not overlap; where points crowd, the labels sit on a staggered row joined to their points.
+open. The baseline without changes is the dashed line. Both axes are logarithmic, which brings
+periodic 10 s with silence (exposure 75 to 83 %) closer to the other policies.
 
   scripts/papers/.venv/bin/python scripts/papers/stage-a-frontier.py [frontier.json] [output]
 
@@ -18,6 +18,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from matplotlib.ticker import FixedLocator, NullLocator
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/vnap-sweeps/joint-stage-a2/frontier.json")
@@ -35,18 +36,8 @@ TRIGGERS = {
     "dynamic": ("dynamic mix zone", "#009E73"),
 }
 SILENCES = {"none": ("no silence", "o"), "3-13": ("3–13 s", "s"), "6-12": ("6–12 s", "^")}
-
-# crowded points get their labels on a staggered row (data coordinates), one step apart, joined to
-# their points by leader lines; parallel diagonal labels then clear each other. Points outside a
-# group are labelled next to themselves.
-GROUPS = [
-    # no silence: five points at about 15 %, tracking 0.73 to 0.91; ordered by tracking
-    dict(members=lambda k: k.endswith("_none"), order="y", x0=20, step=4.2, y=0.55),
-    # 3-13 s and 6-12 s except periodic 10 s: eight points at 33 to 43 %; ordered by exposure
-    dict(members=lambda k: not k.endswith("_none") and not k.startswith("periodic-10"),
-         order="x", x0=29, step=4.2, y=0.40),
-]
-ANGLE = 40  # degrees
+X_TICKS = [10, 15, 20, 30, 40, 60, 80, 100]
+Y_TICKS = [0.1, 0.15, 0.2, 0.3, 0.4, 0.6, 0.8, 1.0]
 
 d = json.load(open(SRC))
 c = d["conditions"][0]
@@ -55,13 +46,14 @@ base = c["baseline"]["safety"]["conflict exposure share"]["mean"] * 100
 
 fig = plt.figure(figsize=(16 * CM, 11 * CM))
 ax = fig.add_axes([0.09, 0.11, 0.62, 0.84])
+ax.set_xscale("log")
+ax.set_yscale("log")
 ax.axvline(base, color="#555555", lw=0.8, ls=(0, (4, 3)), zorder=1)
-ax.text(base + 0.8, 0.02, "baseline,\nno changes", fontsize=6, color="#555555", va="bottom")
+ax.text(base * 1.02, 0.105, "baseline,\nno changes", fontsize=6, color="#555555", va="bottom")
 
-points = []
 for p in c["policies"]:
     trig, sil = p["policy"].removeprefix("trigger-").split("_silence-")
-    name, colour = TRIGGERS[trig]
+    _, colour = TRIGGERS[trig]
     _, marker = SILENCES[sil]
     t, e = p["tracking_success"], p["safety"]["conflict exposure share"]
     x, y = e["mean"] * 100, t["mean"]
@@ -70,40 +62,31 @@ for p in c["policies"]:
     on = p["policy"] in frontier
     ax.plot(x, y, marker=marker, ms=5.5, mfc=colour if on else "white", mec="black" if on else colour,
             mew=0.9 if on else 1.2, ls="none", zorder=3)
-    points.append(dict(key=f"{trig}_{sil}", x=x, y=y, label=f"{name}, {SILENCES[sil][0]}"))
 
-text = dict(rotation=ANGLE, rotation_mode="anchor", ha="left", va="center", fontsize=5.5, zorder=4)
-placed = set()
-for g in GROUPS:
-    members = sorted((q for q in points if g["members"](q["key"])), key=lambda q: q[g["order"]])
-    for i, q in enumerate(members):
-        ax.annotate(q["label"], (q["x"], q["y"]), xytext=(g["x0"] + i * g["step"], g["y"]),
-                    textcoords="data", **text,
-                    arrowprops=dict(arrowstyle="-", color="#999999", lw=0.5, shrinkA=0, shrinkB=3))
-        placed.add(q["key"])
-for q in points:
-    if q["key"] not in placed:
-        ax.annotate(q["label"], (q["x"], q["y"]), xytext=(4, 4), textcoords="offset points", **text)
-
-ax.set_xlim(10, 90)
-ax.set_ylim(0, 1.0)
-ax.set_xlabel("Conflict exposure share (%)", fontsize=8)
-ax.set_ylabel("Tracking success (stronger attacker)", fontsize=8)
+ax.set_xlim(10, 100)
+ax.set_ylim(0.1, 1.0)
+for axis, ticks, fmt in ((ax.xaxis, X_TICKS, "{:g}"), (ax.yaxis, Y_TICKS, "{:g}")):
+    axis.set_major_locator(FixedLocator(ticks))
+    axis.set_minor_locator(NullLocator())
+    axis.set_major_formatter(plt.FuncFormatter(lambda v, _, f=fmt: f.format(v)))
+ax.set_xlabel("Conflict exposure share (%, log scale)", fontsize=8)
+ax.set_ylabel("Tracking success (stronger attacker, log scale)", fontsize=8)
 ax.tick_params(labelsize=7)
 ax.grid(color="#e5e5e5", lw=0.5, zorder=0)
 ax.set_axisbelow(True)
 for s in ("top", "right"):
     ax.spines[s].set_visible(False)
 
-# legend: triggers by colour, silences by marker, frontier by fill
+# legend: triggers by colour, silences by marker; the frontier by fill, said in words
 handles = [Line2D([], [], color=col, marker="o", ls="none", ms=5, label=n) for n, col in TRIGGERS.values()]
 handles += [Line2D([], [], color="#444444", marker=m, ls="none", ms=5, mfc="white", label=n)
             for n, m in SILENCES.values()]
-handles += [Line2D([], [], color="black", marker="o", ls="none", ms=5, mfc="#999999", label="on the frontier"),
-            Line2D([], [], color="#999999", marker="o", ls="none", ms=5, mfc="white", mew=1.2,
-                   label="dominated")]
-fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.73, 0.5), fontsize=6.5, frameon=False,
-           title="Change trigger, silent period", title_fontsize=6.5, alignment="left")
+leg = fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.73, 0.5), fontsize=6.5,
+                 frameon=False, title="Change trigger, silent period", title_fontsize=6.5, alignment="left")
+fig.canvas.draw()
+box = leg.get_window_extent().transformed(fig.transFigure.inverted())
+fig.text(box.x0 + 0.012, box.y0 - 0.01, "Filled data points are\non the frontier", fontsize=6.5,
+         va="top", ha="left")
 
 fig.savefig(OUT, dpi=300, facecolor="white")
 print(OUT)
